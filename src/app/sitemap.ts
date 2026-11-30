@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next";
 import { publicSiteUrl } from "@/lib/base-url";
+import { BLOG_POSTS } from "@/lib/blog";
+import { CITY_LANDINGS } from "@/lib/cities";
 
 /** Dernier passage éditorial sur les pages publiques. À avancer quand l'une d'elles change. */
-const LAST_MODIFIED = new Date("2026-11-28T00:00:00.000Z");
+const LAST_MODIFIED = new Date("2026-11-30T00:00:00.000Z");
 
 const PAGES: Array<{
   path: string;
   changeFrequency: NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
   priority: number;
+  lastModified?: Date;
 }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/demo", changeFrequency: "weekly", priority: 0.9 },
@@ -22,6 +25,19 @@ const PAGES: Array<{
   { path: "/commande-a-table-nantes", changeFrequency: "monthly", priority: 0.6 },
   { path: "/commande-a-table-laval", changeFrequency: "monthly", priority: 0.6 },
   { path: "/commande-a-table-saint-brieuc", changeFrequency: "monthly", priority: 0.6 },
+  ...CITY_LANDINGS.map((city) => ({
+    path: city.href,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  })),
+  { path: "/villes", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
+  ...BLOG_POSTS.map((post) => ({
+    path: post.href,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+    lastModified: new Date(post.updatedAt),
+  })),
   { path: "/commande-a-table-bar-cafe", changeFrequency: "monthly", priority: 0.7 },
   { path: "/alternative-sunday", changeFrequency: "monthly", priority: 0.7 },
   { path: "/guide/qr-code-tables", changeFrequency: "monthly", priority: 0.7 },
@@ -37,7 +53,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return PAGES.map((page) => ({
     // L'accueil canonique est https://wegood.kim, sans barre finale.
     url: page.path === "/" ? base.origin : new URL(page.path, base).href,
-    lastModified: LAST_MODIFIED,
+    lastModified: page.lastModified ?? LAST_MODIFIED,
     changeFrequency: page.changeFrequency,
     priority: page.priority,
   }));

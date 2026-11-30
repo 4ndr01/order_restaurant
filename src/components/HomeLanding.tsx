@@ -16,6 +16,7 @@ import {
   primaryCta,
   secondaryCta,
 } from "@/components/MarketingChrome";
+import { CITY_LANDINGS } from "@/lib/cities";
 import { ANNOUNCED_PLAN } from "@/lib/plans";
 
 const PLAN_NAME = `Abonnement ${ANNOUNCED_PLAN.label}`;
@@ -372,13 +373,16 @@ export default function HomeLanding() {
         <section aria-labelledby="villes-titre" className="scroll-mt-28 bg-surface">
           <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="villes-titre" className={sectionTitle}>
-              Autour de Rennes
+              La commande à table en France
             </h2>
             <p className="mt-3 max-w-2xl text-lg text-muted">
-              Le même logiciel, le même tarif, pour une salle dont le service n&apos;a pas le rythme
-              rennais.{" "}
+              Le même logiciel, le même tarif, de Rennes à Marseille.{" "}
               <Link href="/commande-a-table-rennes" className="font-semibold text-brand hover:underline">
                 La commande à table à Rennes
+              </Link>
+              {" · "}
+              <Link href="/villes" className="font-semibold text-brand hover:underline">
+                Toutes les villes
               </Link>
             </p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -398,6 +402,17 @@ export default function HomeLanding() {
                   </Link>
                 </li>
               ))}
+            </ul>
+            <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+              {[...CITY_LANDINGS]
+                .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+                .map((city) => (
+                  <li key={city.href}>
+                    <Link href={city.href} className="hover:text-brand">
+                      {city.name}
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </div>
         </section>

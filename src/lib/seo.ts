@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BRAND_NAME } from "@/lib/brand";
 
 /**
  * Pages hors index : espace restaurateur, administration plateforme,
@@ -45,5 +46,56 @@ export function publicPageMetadata({
     title: absoluteTitle ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
+  };
+}
+
+/**
+ * Article de blog. L'Open Graph est redéfini ici : un `openGraph` de page
+ * remplace celui de la mise en page racine, il ne le complète pas.
+ * L'image reste celle du fichier `opengraph-image` à la racine, tant qu'on
+ * n'en impose pas une autre.
+ */
+export function articlePageMetadata({
+  title,
+  description,
+  path,
+  publishedAt,
+  updatedAt,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  publishedAt: string;
+  updatedAt: string;
+}): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: path,
+      siteName: BRAND_NAME,
+      locale: "fr_FR",
+      type: "article",
+      publishedTime: publishedAt,
+      modifiedTime: updatedAt,
+      // Le fichier racine n'est plus repris dès qu'une page définit `openGraph`.
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: `${BRAND_NAME} : commande à table, payée sur votre compte Stripe`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/twitter-image"],
+    },
   };
 }
