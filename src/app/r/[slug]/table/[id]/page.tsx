@@ -46,6 +46,7 @@ export default async function TablePage({
         tableId={id}
         menu={menu}
         onlinePayment={!restaurant.isDemo && restaurant.onlinePayment && isStripeConfigured()}
+        tipsEnabled={restaurant.tipsEnabled}
         closure={restaurant.isDemo ? { kind: "open" } : describeServiceClosure(restaurant)}
         isDemo={restaurant.isDemo}
         locale={locale}

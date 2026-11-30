@@ -45,6 +45,7 @@ export default function OrderBoard({
   tableId,
   menu,
   onlinePayment,
+  tipsEnabled = false,
   closure,
   isDemo = false,
   locale: initialLocale,
@@ -55,6 +56,8 @@ export default function OrderBoard({
   menu: PublicMenu;
   /** Le client paie en ligne avant que la commande parte en cuisine. */
   onlinePayment: boolean;
+  /** Pourboire proposé à l'étape de paiement. */
+  tipsEnabled?: boolean;
   /** Restaurant fermé (à la main ou hors horaires) : la carte reste consultable. */
   closure: ServiceClosure;
   /** Démonstration : paiement au comptoir, pas d'email, tutoriel. */
@@ -232,8 +235,18 @@ export default function OrderBoard({
             </p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight">{restaurantName}</h1>
           </div>
-          <span className="card-float-sm shrink-0 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">
-            {knownTable?.name ?? copy.takeaway}
+          <span className="flex shrink-0 flex-col items-end gap-2">
+            <span className="card-float-sm rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">
+              {knownTable?.name ?? copy.takeaway}
+            </span>
+            {onlinePayment && knownTable && (
+              <Link
+                href={`/r/${restaurantSlug}/table/${knownTable.id}/addition`}
+                className="min-h-11 text-sm font-semibold text-brand underline"
+              >
+                {copy.billLink}
+              </Link>
+            )}
           </span>
         </div>
         <div
@@ -584,16 +597,14 @@ export default function OrderBoard({
                 className="card-float min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
               >
                 {sending
-                  ? onlinePayment
-                    ? copy.openingPayment
-                    : copy.sending
+                  ? copy.sending
                   : onlinePayment
-                    ? `${copy.pay} · ${formatPrice(total)}`
+                    ? `${copy.continuePay} · ${formatPrice(total)}`
                     : `${copy.sendOrder} · ${formatPrice(total)}`}
               </button>
               {onlinePayment && (
                 <p className="mt-2 text-center text-xs text-muted">
-                  {copy.stripeNote}
+                  {tipsEnabled ? copy.stripeWithTip : copy.stripeSplit}
                 </p>
               )}
               {isDemo && (

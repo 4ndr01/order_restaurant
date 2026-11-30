@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
+import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPublicPrice } from "@/lib/plans";
 import { slugify } from "@/lib/slug";
 
 export default function SignupForm() {
@@ -46,7 +46,7 @@ export default function SignupForm() {
       <h1 className="text-3xl font-extrabold tracking-tight">Créer mon restaurant</h1>
       <p className="mt-2 text-muted">
         {TRIAL_PERIOD_DAYS} jours d&apos;essai dès l&apos;inscription, sans carte bancaire.
-        Ensuite, {formatPlanPrice(ANNOUNCED_PLAN.priceCents)}. Votre menu est prêt en une minute.
+        Ensuite, {formatPublicPrice(ANNOUNCED_PLAN.priceCents)}. Votre menu est prêt en une minute.
         Un email vous demande de confirmer votre adresse, sans bloquer l&apos;accès.
       </p>
 

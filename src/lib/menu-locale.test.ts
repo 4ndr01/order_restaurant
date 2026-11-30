@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { allergenLabels } from "./allergens";
 import { MENU_CSV_TEMPLATE, menuCsvReady, parseMenuCsv } from "./menu-import";
 import {
+  displayBillError,
   localizedCategory,
   localizedDish,
   localeFromAcceptLanguage,
@@ -56,6 +57,17 @@ describe("langue de la carte", () => {
     );
     assert.equal(localeFromAcceptLanguage("fr-FR,fr;q=0.9"), "fr");
     assert.equal(resolveMenuLocale({}), "fr");
+  });
+
+  it("traduit le pourboire, le partage et le reste à payer", () => {
+    assert.equal(MENU_COPY.en.remainingToPay, "Left to pay");
+    assert.equal(MENU_COPY.es.tipLabel, "Propina");
+    assert.equal(MENU_COPY.de.payEqual, "Gleiche Teile");
+    assert.equal(
+      displayBillError("Indiquez un pourboire entre 0 € et 500 €.", "en"),
+      MENU_COPY.en.tipRange,
+    );
+    assert.equal(displayBillError("Cette addition est déjà réglée.", "fr"), MENU_COPY.fr.billAlreadySettled);
   });
 
   it("a les mêmes textes d'interface dans chaque langue", () => {

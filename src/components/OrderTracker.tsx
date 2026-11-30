@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BillPay from "@/components/BillPay";
 import { api } from "@/lib/client";
 import { formatPrice, formatTime } from "@/lib/format";
 import { LIVE_POLL_MS, orderNeedsLiveUpdates } from "@/lib/live-poll";
+import { MENU_COPY, fill, type MenuLocale } from "@/lib/menu-locale";
 import { optionsLabel } from "@/lib/menu-options";
 import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
 
@@ -22,37 +24,17 @@ export default function OrderTracker({
   restaurantSlug,
   orderId,
   returningFromPayment,
+  locale = "fr",
 }: {
   restaurantSlug: string;
   orderId: string;
   /** Le client revient de la page de paiement Stripe après avoir payé. */
   returningFromPayment: boolean;
+  locale?: MenuLocale;
 }) {
+  const copy = MENU_COPY[locale];
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [resuming, setResuming] = useState(false);
-  const [resumeError, setResumeError] = useState<string | null>(null);
-
-  async function resumePayment() {
-    setResuming(true);
-    setResumeError(null);
-    try {
-      const result = await api<{ checkoutUrl?: string; order?: Order }>(
-        `/api/r/${restaurantSlug}/orders/${orderId}/checkout`,
-        { method: "POST" },
-      );
-      if (result.checkoutUrl) {
-        window.location.assign(result.checkoutUrl);
-        return;
-      }
-      if (result.order) {
-        setOrder(result.order);
-      }
-    } catch (cause) {
-      setResumeError((cause as Error).message);
-    }
-    setResuming(false);
-  }
 
   useEffect(() => {
     let active = true;
@@ -133,42 +115,31 @@ export default function OrderTracker({
   if (order.paymentStatus === "en_attente" || order.paymentStatus === "expire") {
     const expired = order.paymentStatus === "expire";
     return (
-      <main className="mx-auto w-full max-w-lg px-5 py-10">
+      <main lang={locale} className="mx-auto w-full max-w-lg px-5 py-10">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-          Commande n° {order.reference} · {formatPrice(order.total)}
+          {fill(copy.orderTotalLine, { reference: order.reference, total: formatPrice(order.total) })}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-          {expired
-            ? "Paiement non effectué"
-            : returningFromPayment
-              ? "Confirmation du paiement…"
-              : "Paiement en attente"}
+          {expired ? copy.paymentNotDone : returningFromPayment ? copy.paymentConfirmTitle : copy.paymentWaiting}
         </h1>
         <p className="mt-2 text-muted">
-          {expired
-            ? "Cette commande n'a pas été payée, elle n'a donc pas été envoyée en cuisine."
-            : returningFromPayment
-              ? "Encore quelques secondes : votre commande part en cuisine dès que le paiement est confirmé."
-              : "Votre commande partira en cuisine dès que le paiement sera effectué."}
+          {expired ? copy.paymentNotSent : returningFromPayment ? copy.paymentSendingSoon : copy.paymentWillSend}
         </p>
 
-        {!expired && !returningFromPayment && (
-          <button
-            type="button"
-            onClick={resumePayment}
-            disabled={resuming}
-            className="card-float mt-8 min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
-          >
-            {resuming ? "Ouverture du paiement…" : `Payer · ${formatPrice(order.total)}`}
-          </button>
+        {!expired && (
+          <BillPay
+            restaurantSlug={restaurantSlug}
+            scope={{ orderId }}
+            returningFromPayment={returningFromPayment}
+            locale={locale}
+          />
         )}
-        {resumeError && <p className="mt-3 text-sm text-red-600">{resumeError}</p>}
 
         <Link
           href={menuHref}
           className="mt-4 inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
         >
-          {expired ? "Recommencer ma commande" : "Modifier ma commande"}
+          {expired ? copy.restartOrder : copy.editOrder}
         </Link>
       </main>
     );
@@ -242,17 +213,33 @@ export default function OrderTracker({
           </p>
         )}
         <div className="mt-4 flex justify-between rounded-2xl bg-brand-soft px-3.5 py-3 font-bold text-brand">
-          <span>{order.paymentStatus === "paye" ? "Payé en ligne" : "Total"}</span>
+          <span>{order.paymentStatus === "paye" ? copy.paidOnline : copy.total}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
+        {order.tip > 0 && (
+          <div className="mt-2 flex justify-between px-1 text-sm text-muted">
+            <span>{copy.tipLabel}</span>
+            <span>{formatPrice(order.tip)}</span>
+          </div>
+        )}
       </section>
 
-      <Link
-        href={menuHref}
-        className="mt-6 inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
-      >
-        Commander autre chose
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href={menuHref}
+          className="inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
+        >
+          {copy.orderSomethingElse}
+        </Link>
+        {order.tableId && order.paymentStatus === "paye" && (
+          <Link
+            href={`/r/${restaurantSlug}/table/${order.tableId}/addition`}
+            className="inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
+          >
+            {copy.tableBill}
+          </Link>
+        )}
+      </div>
     </main>
   );
 }

@@ -2,9 +2,20 @@ import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import LegalLinks from "@/components/LegalLinks";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
+import {
+  ANNOUNCED_PLAN,
+  TRIAL_PERIOD_DAYS,
+  VAT_NOTE,
+  formatPriceHt,
+  formatPriceTtc,
+  formatPublicPrice,
+} from "@/lib/plans";
 
-export const PRICE = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+/** « 29 € HT/mois, soit 34,80 € TTC » */
+export const PRICE = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
+export const PRICE_HT = formatPriceHt(ANNOUNCED_PLAN.priceCents);
+export const PRICE_TTC = formatPriceTtc(ANNOUNCED_PLAN.priceCents);
+export { VAT_NOTE };
 export const TRIAL_DAYS = TRIAL_PERIOD_DAYS;
 export const PLAN_LABEL = ANNOUNCED_PLAN.label;
 export const TRIAL_CTA = `Essayer gratuitement ${TRIAL_DAYS} jours`;
@@ -235,6 +246,17 @@ export function TrialBand() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Grand prix des cartes tarif : montant HT, équivalent TTC, taux de TVA. */
+export function PriceHeadline() {
+  return (
+    <div>
+      <p className="mt-2 text-5xl font-extrabold tracking-tight text-brand">{PRICE_HT}</p>
+      <p className="mt-2 text-lg font-semibold text-foreground">soit {PRICE_TTC}</p>
+      <p className="mt-1 text-sm text-muted">{VAT_NOTE}</p>
+    </div>
   );
 }
 

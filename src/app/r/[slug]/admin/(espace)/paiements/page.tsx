@@ -1,4 +1,5 @@
 import StripeConnectButton from "@/components/StripeConnectButton";
+import TipsToggle from "@/components/TipsToggle";
 import { getOwnerSession } from "@/lib/auth";
 import { forgetUnreachableAccount, syncAccountStatus, type AccountState } from "@/lib/payments";
 import { getRestaurantById } from "@/lib/repo";
@@ -66,7 +67,9 @@ export default async function PaymentsPage() {
             </p>
             <p className="mt-3 text-sm text-muted">
               Annuler une commande payée depuis l&apos;écran cuisine rembourse automatiquement le
-              client.
+              client, pourboire compris. Plusieurs clients d&apos;une même table peuvent payer
+              chacun leurs articles ou une part égale : la commande part en cuisine quand le
+              total est réglé.
             </p>
             <a
               href="https://dashboard.stripe.com"
@@ -122,6 +125,8 @@ export default async function PaymentsPage() {
           </>
         )}
       </section>
+
+      {!restaurant.isDemo && <TipsToggle enabled={restaurant.tipsEnabled} />}
     </main>
   );
 }

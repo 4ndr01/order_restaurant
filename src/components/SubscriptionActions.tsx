@@ -38,7 +38,7 @@ export default function SubscriptionActions({
             type="button"
             onClick={() => open("subscribe")}
             disabled={pending !== null}
-            className="card-float min-h-12 rounded-full bg-brand px-6 font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
+            className="card-float min-h-12 max-w-full whitespace-normal rounded-full bg-brand px-6 py-3 text-center font-semibold leading-snug text-white transition hover:bg-brand-strong disabled:opacity-50"
           >
             {pending === "subscribe" ? "Ouverture de Stripe…" : subscribeLabel}
           </button>

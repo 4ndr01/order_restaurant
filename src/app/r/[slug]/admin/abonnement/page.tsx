@@ -8,7 +8,8 @@ import {
 } from "@/lib/billing";
 import {
   ANNOUNCED_PLAN,
-  formatPlanPrice,
+  VAT_NOTE,
+  formatPublicPrice,
   subscriptionKeepsPaidPlan,
   subscriptionStatusLabel,
 } from "@/lib/plans";
@@ -37,7 +38,7 @@ function trialSentence(access: AccessSnapshot): string | null {
 }
 
 function explanation(restaurant: Restaurant, billingOpen: boolean, access: AccessSnapshot): string {
-  const price = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+  const price = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
   const status = restaurant.stripeSubscriptionStatus;
   const trialLeft = trialSentence(access);
   const kept = "Vos données, votre menu et vos réglages sont conservés.";
@@ -125,14 +126,14 @@ export default async function SubscriptionPage({
   const subscribed = subscriptionKeepsPaidPlan(status);
   const access = accessForRestaurant(restaurant);
   const priceLabel = subscribed
-    ? formatPlanPrice(ANNOUNCED_PLAN.priceCents)
+    ? formatPublicPrice(ANNOUNCED_PLAN.priceCents)
     : access.phase === "trial"
       ? joursLabel(access.trialDaysLeft)
       : access.phase === "demo"
         ? "Démonstration"
         : access.phase === "blocked"
-          ? formatPlanPrice(ANNOUNCED_PLAN.priceCents)
-          : formatPlanPrice(restaurant.priceCents);
+          ? formatPublicPrice(ANNOUNCED_PLAN.priceCents)
+          : formatPublicPrice(restaurant.priceCents);
   const formula = subscribed
     ? ANNOUNCED_PLAN.label
     : access.phase === "trial"
@@ -145,7 +146,7 @@ export default async function SubscriptionPage({
 
   const subscribeLabel = !billingOpen || subscribed || restaurant.isDemo
     ? null
-    : `S'abonner (${formatPlanPrice(ANNOUNCED_PLAN.priceCents)})`;
+    : `S'abonner (${formatPublicPrice(ANNOUNCED_PLAN.priceCents)})`;
   const manageLabel = restaurant.stripeCustomerId
     ? status === "past_due" || status === "unpaid"
       ? "Mettre à jour ma carte"
@@ -189,8 +190,11 @@ export default async function SubscriptionPage({
               </p>
             ) : null}
           </div>
-          <span className="rounded-full bg-brand-soft px-4 py-2 text-lg font-extrabold text-brand">
+          <span className="max-w-xs rounded-2xl bg-brand-soft px-4 py-2 text-right text-base font-extrabold leading-snug text-brand">
             {priceLabel}
+            {priceLabel === formatPublicPrice(ANNOUNCED_PLAN.priceCents) ? (
+              <span className="mt-1 block text-xs font-semibold">{VAT_NOTE}</span>
+            ) : null}
           </span>
         </div>
 

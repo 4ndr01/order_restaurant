@@ -84,6 +84,7 @@ export default function KitchenTickets({
           <p className="kitchen-ticket-payment">
             {order.paymentStatus === "paye" ? "PAYÉ EN LIGNE" : "À ENCAISSER"} ·{" "}
             {formatPrice(order.total)}
+            {order.tip > 0 ? ` · pourboire ${formatPrice(order.tip)}` : ""}
           </p>
         </section>
       ))}

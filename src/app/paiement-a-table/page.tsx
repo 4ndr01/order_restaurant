@@ -31,8 +31,8 @@ const STEPS = [
   "Vous préparez la carte et un QR code par table. Le paiement en ligne peut attendre : sans lui, le client envoie sa commande et règle en salle. Les codes déjà imprimés ne changent pas le jour où vous activez Stripe.",
   "Le client scanne avec l'appareil photo. Le menu s'ouvre dans le navigateur, avec le nom de la table déjà choisi. Il n'y a pas d'application à installer, ni de compte client à créer.",
   "Il compose sa commande : quantités, options (cuisson, sauce, supplément) et une précision pour la cuisine, jusqu'à 300 caractères. À l'envoi, le serveur recalcule le total à partir de la carte enregistrée.",
-  "Si le paiement en ligne est activé, le bouton affiche « Payer » et le montant. Une page Stripe Checkout s'ouvre en français, sur le compte Stripe du restaurant. La carte bancaire y est proposée, ainsi qu'Apple Pay ou Google Pay quand l'appareil du client et Stripe le permettent.",
-  "Le montant demandé est le total de la commande, en euros. Aucune commission de plateforme n'est ajoutée, et la page ne propose pas de pourboire.",
+  "Si le paiement en ligne est activé, le client passe à l'addition. Il peut tout payer, choisir ses articles, ou prendre une part égale du reste. Une page Stripe Checkout s'ouvre en français, sur le compte Stripe du restaurant. La carte bancaire y est proposée, ainsi qu'Apple Pay ou Google Pay quand l'appareil du client et Stripe le permettent.",
+  "Le montant demandé est la part choisie, en euros. Aucune commission de plateforme n'est ajoutée. Si le restaurant a activé le pourboire, le client peut ajouter 0 %, 5 %, 10 %, 15 % ou un montant libre : il est encaissé avec le paiement et enregistré à part.",
   "Une fois le paiement confirmé, la commande passe au statut payé et part en cuisine, avec le nom de la table et la précision. Si une adresse email est connue, un récapitulatif est envoyé au client, avec le détail, le total et le lien de suivi.",
   "Si le client ne va pas au bout, la page de paiement expire au bout de 30 minutes. La commande n'est pas servie : elle n'entre pas dans les commandes du jour ni dans l'export. Tant qu'elle n'a pas expiré, la page de la commande permet de rouvrir le paiement.",
   "Annuler une commande déjà payée, depuis l'écran cuisine, demande confirmation puis rembourse l'intégralité du montant sur le moyen de paiement utilisé. L'application ne fait pas de remboursement partiel.",
@@ -100,11 +100,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Peut-on partager l'addition entre plusieurs personnes ?",
-    a: "Pas en découpant un même ticket en plusieurs paiements. Chaque envoi est une commande, avec un seul total. À la même table, chaque personne peut envoyer la sienne et payer ce qu'elle a commandé : la cuisine reçoit alors plusieurs commandes pour cette table. Le logiciel ne lit pas une addition déjà ouverte sur une autre caisse pour la répartir.",
+    a: "Oui, quand le paiement en ligne est activé. Sur l'addition de la table, chacun paie les articles qu'il sélectionne, ou une part égale du reste. Le reste à payer se met à jour. La table est réglée quand le total l'est, et la cuisine reçoit alors les commandes. Chacun peut aussi envoyer sa propre commande. Le logiciel ne lit pas une note déjà ouverte sur une autre caisse.",
   },
   {
     q: "Peut-on laisser un pourboire dans le parcours ?",
-    a: "Non. Le montant demandé est le total de la commande. La page Stripe ne propose pas de ligne de pourboire. Un pourboire en espèces, sur le terminal de la salle ou dans une cagnotte reste en dehors du logiciel.",
+    a: "Si le restaurant l'a activé, oui : 0 %, 5 %, 10 %, 15 % ou un montant libre, ajouté au paiement Stripe et versé sur son compte, sans commission. C'est désactivé tant qu'il ne l'ouvre pas dans ses réglages. Un pourboire en espèces reste possible en salle.",
   },
   {
     q: "Le numéro de carte passe-t-il par We Good Kim ?",
@@ -206,20 +206,20 @@ export default function TablePaymentPage() {
 
               <ArticleSection
                 id="addition"
-                title="L'addition partagée, sans découper un ticket"
+                title="L'addition partagée à la table"
                 paragraphs={[
-                  "Le logiciel ne découpe pas une commande en plusieurs paiements. Une commande a un total, payé en une fois si le paiement en ligne est activé. C'est la limite à connaître avant de comparer avec un outil qui « partage l'addition ».",
-                  "À une table de plusieurs personnes, chacun peut pourtant payer ce qu'il commande. Le QR code est celui de la table. Chaque personne envoie sa propre commande, avec ses plats, son total et, si le paiement en ligne est activé, son propre règlement. La cuisine reçoit plusieurs commandes pour le même nom de table, chacune avec son numéro. Une deuxième tournée, plus tard dans le service, est une nouvelle commande, pas une ligne ajoutée à la première.",
+                  "Quand le paiement en ligne est activé, plusieurs clients d'une même table peuvent régler l'addition ensemble. Chacun choisit ses articles, ou une part égale du reste à payer. Deux paiements lancés en même temps ne prennent pas deux fois les mêmes articles : le second ne voit que ce qui est encore libre.",
+                  "Le reste s'affiche sur la page, rafraîchie toute seule. La table est marquée réglée quand le total l'est. Chaque commande part en cuisine à ce moment-là, pas avant. On peut toujours envoyer une commande à soi, avec son propre total. Une deuxième tournée, plus tard, est une nouvelle commande.",
                   "Ce partage-là ne répare pas une note déjà ouverte sur une autre caisse : le logiciel ne la voit pas. Si la salle a pris la commande sur un carnet et veut la répartir sur un terminal, cela se fait en salle, comme aujourd'hui. Le QR code sert aux commandes composées sur le menu.",
                 ]}
               />
 
               <ArticleSection
                 id="pourboire"
-                title="Le pourboire reste en salle"
+                title="Le pourboire, si le restaurant l'ouvre"
                 paragraphs={[
-                  "La page de paiement demande le total de la commande, rien d'autre. Il n'y a pas de pourboire proposé, ni de montant libre à ajouter. Le client ne peut pas, dans ce parcours, majorer le ticket pour le service.",
-                  "Un pourboire en espèces, une cagnotte au comptoir, ou le pourboire saisi sur le terminal de la salle quand le règlement se fait en salle, continuent en dehors du logiciel. Quand le paiement en ligne est activé, ces commandes-là ne passent pas par le terminal : le pourboire, s'il y en a un, ne sera pas sur ce ticket Stripe.",
+                  "Le pourboire est désactivé par défaut. Le restaurateur l'active dans ses réglages de paiement. Le client choisit alors 0 %, 5 %, 10 %, 15 % ou un montant libre, avant d'ouvrir la page Stripe. Le pourboire s'ajoute au montant encaissé et reste inscrit à part sur la commande, dans l'écran du restaurant et dans l'export.",
+                  "Il est versé sur le compte Stripe du restaurant, avec le paiement, sans commission de la plateforme. Un pourboire en espèces ou sur le terminal de la salle, quand on règle en salle, continue en dehors du logiciel.",
                 ]}
               />
 

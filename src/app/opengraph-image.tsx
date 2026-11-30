@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { BRAND_NAME } from "@/lib/brand";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
+import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPublicPrice } from "@/lib/plans";
 
 export const alt = `${BRAND_NAME} : commande à table, payée sur votre compte Stripe`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
-  const price = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+  const price = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
   const mark = await readFile(join(process.cwd(), "public/brand/mark-192.png"));
 
   return new ImageResponse(
@@ -61,8 +61,11 @@ export default async function OpenGraphImage() {
             payée sur votre compte.
           </div>
         </div>
-        <div style={{ display: "flex", fontSize: 32, color: "#1f4d36" }}>
-          {`${TRIAL_PERIOD_DAYS} jours d'essai dès l'inscription, puis ${price}`}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, color: "#1f4d36" }}>
+          <div style={{ display: "flex", fontSize: 28 }}>
+            {`${TRIAL_PERIOD_DAYS} jours d'essai dès l'inscription, puis`}
+          </div>
+          <div style={{ display: "flex", fontSize: 28 }}>{price}</div>
         </div>
       </div>
     ),
