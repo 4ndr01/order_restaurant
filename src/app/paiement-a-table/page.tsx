@@ -17,12 +17,14 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const description = `Paiement à table restaurant par QR code : le client paie sa commande sur votre compte Stripe, sans attendre l'addition. ${BRAND_NAME} n'ajoute pas de commission au ticket.`;
+const title = "Modes de paiement restaurant : encaissez sans attendre";
+const description = `Modes de paiement restaurant : carte, Apple Pay, Google Pay ou au comptoir. Paiement à table sur votre compte Stripe, sans commission. Essayez ${TRIAL_DAYS} jours.`;
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Paiement à table pour restaurant",
+  title,
   description,
   path: "/paiement-a-table",
+  absoluteTitle: true,
 });
 
 const STEPS = [
@@ -37,6 +39,10 @@ const STEPS = [
 ] as const;
 
 const METHODS: { title: string; text: string }[] = [
+  {
+    title: "Carte, Apple Pay et Google Pay",
+    text: "Quand le paiement en ligne est activé, la page Stripe Checkout propose la carte bancaire, ainsi qu'Apple Pay ou Google Pay si l'appareil du client et Stripe le permettent. Le client paie depuis la table, sur le compte du restaurant. Il ne se déplace pas au comptoir pour ce ticket.",
+  },
   {
     title: "Espèces à table",
     text: "Le client règle en salle, en billets ou en pièces. Le logiciel peut prendre la commande sans encaisser : tant que le paiement en ligne n'est pas activé, la commande part en cuisine et le comptage des espèces reste celui du restaurant.",
@@ -60,6 +66,10 @@ const METHODS: { title: string; text: string }[] = [
 ];
 
 const FAQ: FaqItem[] = [
+  {
+    q: "Quels sont les modes de paiement dans un restaurant ?",
+    a: "Une salle en utilise souvent plusieurs. Avec le paiement en ligne, le client paie par carte, Apple Pay ou Google Pay sur la page Stripe du restaurant, depuis le QR code de la table. L'affichage d'Apple Pay ou de Google Pay dépend de son appareil et de Stripe. Sans paiement en ligne, il envoie sa commande et règle au comptoir, en espèces ou par terminal apporté à table. Le logiciel ne remplace pas ce terminal.",
+  },
   {
     q: "We Good Kim prend-il une commission sur le paiement à table ?",
     a: `${BRAND_NAME} n'ajoute aucun frais au montant payé par le client. Le paiement est créé sur le compte Stripe du restaurant, sans commission de plateforme retenue sur ce paiement. L'abonnement ${PLAN_LABEL}, ${PRICE}, est une facture séparée. Il n'est pas déduit des tickets.`,
@@ -117,10 +127,10 @@ export default function TablePaymentPage() {
               Paiement à table
             </p>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              Le paiement à table pour un restaurant
+              Modes de paiement au restaurant : le paiement à table
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              {`Payer à table par QR code, ici, veut dire que le client règle sa commande sur son téléphone avant que la cuisine ne la voie. L'argent est encaissé sur le compte Stripe du restaurant. ${BRAND_NAME} ne prend pas de commission sur ce paiement et ne conserve pas les fonds. L'abonnement du logiciel reste à part : ${PRICE} après ${TRIAL_DAYS} jours d'essai. Le paiement en ligne est facultatif : sans lui, la même carte sert à commander, et le règlement se fait en salle.`}
+              {`Le paiement à table par QR code est l'un des modes de paiement du restaurant : le client règle sa commande sur son téléphone avant que la cuisine ne la voie. L'argent est encaissé sur le compte Stripe du restaurant. ${BRAND_NAME} ne prend pas de commission sur ce paiement et ne conserve pas les fonds. L'abonnement du logiciel reste à part : ${PRICE} après ${TRIAL_DAYS} jours d'essai. Le paiement en ligne est facultatif : sans lui, la même carte sert à commander, et le règlement se fait en salle.`}
             </p>
             <div className="mt-8">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
