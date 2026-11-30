@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { createId, ensureSchema, sql } from "./db";
-import { ANNOUNCED_PLAN, formatPlanPrice } from "./plans";
+import { ANNOUNCED_PLAN, formatPublicPrice } from "./plans";
 import { currentStripeMode } from "./stripe-mode";
 import { deliverDueTrialEmails } from "./trial-email-send";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
-const PRICE = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+const PRICE = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
 
 function address(): string {
   return `essai-mail-${Date.now().toString(36)}-${createId().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8)}`;
