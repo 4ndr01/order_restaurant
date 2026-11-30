@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { CANONICAL_SITE_ORIGIN, configuredSiteUrl } from "./base-url";
 import { BRAND_NAME } from "./brand";
 import { TIME_ZONE, formatTime, parisDay } from "./format";
-import { ANNOUNCED_PLAN, formatPlanPrice, subscriptionKeepsPaidPlan } from "./plans";
+import { ANNOUNCED_PLAN, formatPublicPrice, subscriptionKeepsPaidPlan } from "./plans";
 
 /**
  * Rappels de fin d'essai plateforme.
@@ -105,7 +105,7 @@ export function buildTrialEmail(input: {
   trialEndsAt: Date;
   baseUrl: string;
 }): TrialEmailContent {
-  const price = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+  const price = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
   const url = subscriptionPageUrl(input.baseUrl, input.slug);
   const when = `${longDate.format(input.trialEndsAt)} à ${formatTime(input.trialEndsAt.toISOString())}`;
   const day = subjectDate.format(input.trialEndsAt);

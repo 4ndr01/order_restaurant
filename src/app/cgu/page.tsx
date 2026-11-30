@@ -3,12 +3,12 @@ import Link from "next/link";
 import LegalPage, { Fill, Section } from "@/components/LegalPage";
 import { BRAND_NAME } from "@/lib/brand";
 import { LEGAL } from "@/lib/legal";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
+import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPublicPrice } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
   title: "Conditions générales d'utilisation",
-  description: `Règles d'utilisation de ${BRAND_NAME} : compte restaurant, essai de ${TRIAL_PERIOD_DAYS} jours, abonnement ${formatPlanPrice(ANNOUNCED_PLAN.priceCents)}, commandes et paiement en ligne.`,
+  description: `Règles d'utilisation de ${BRAND_NAME} : compte restaurant, essai de ${TRIAL_PERIOD_DAYS} jours, abonnement ${formatPublicPrice(ANNOUNCED_PLAN.priceCents)}, commandes et paiement en ligne.`,
   path: "/cgu",
 });
 
@@ -48,7 +48,7 @@ export default function TermsPage() {
           L&apos;inscription est gratuite et ne demande pas de carte bancaire. Elle ouvre un essai
           de {TRIAL_PERIOD_DAYS} jours pendant lequel le service est complet. À la fin de cet
           essai, les commandes en ligne sont mises en pause tant que le Restaurant n&apos;a pas
-          souscrit l&apos;abonnement {ANNOUNCED_PLAN.label} ({formatPlanPrice(ANNOUNCED_PLAN.priceCents)}).
+          souscrit l&apos;abonnement {ANNOUNCED_PLAN.label} ({formatPublicPrice(ANNOUNCED_PLAN.priceCents)}).
         </p>
         <p>
           Aucun montant n&apos;est prélevé sans cette souscription. S&apos;abonner pendant

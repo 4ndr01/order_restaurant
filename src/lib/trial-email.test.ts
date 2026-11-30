@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { POST } from "../app/api/cron/trial-emails/route";
 import { formatTime } from "./format";
-import { ANNOUNCED_PLAN, formatPlanPrice } from "./plans";
+import { ANNOUNCED_PLAN, formatPublicPrice } from "./plans";
 import {
   TRIAL_ENDED_EMAIL_WINDOW_MS,
   buildTrialEmail,
@@ -14,7 +14,7 @@ import {
 } from "./trial-email";
 
 const END = new Date("2026-12-15T14:30:00.000Z");
-const PRICE = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+const PRICE = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
 
 function choice(overrides: Partial<TrialEmailChoice> = {}): TrialEmailChoice {
   return {

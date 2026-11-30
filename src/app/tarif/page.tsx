@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Analytics from "@/components/Analytics";
 import FaqSection, { type FaqItem } from "@/components/FaqSection";
+import JsonLd from "@/components/JsonLd";
 import {
   ArticleSection,
   DEMO_CTA,
@@ -9,6 +10,7 @@ import {
   MarketingShell,
   PLAN_LABEL,
   PRICE,
+  PriceHeadline,
   RelatedPages,
   TRIAL_CTA,
   TRIAL_DAYS,
@@ -16,7 +18,9 @@ import {
   primaryCta,
   secondaryCta,
 } from "@/components/MarketingChrome";
+import { publicSiteUrl } from "@/lib/base-url";
 import { BRAND_NAME } from "@/lib/brand";
+import { subscriptionOfferLd } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
 const description = `Abonnement ${PLAN_LABEL} à ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte. Menu, QR codes et écran cuisine. Paiement Stripe facultatif, sans commission sur les commandes.`;
@@ -75,6 +79,16 @@ export default function PricingPage() {
   return (
     <>
       <Analytics />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: `Abonnement ${PLAN_LABEL} ${BRAND_NAME}`,
+          description,
+          brand: { "@type": "Brand", name: BRAND_NAME },
+          offers: subscriptionOfferLd(`${publicSiteUrl().origin}/tarif`),
+        }}
+      />
       <MarketingShell>
         <main id="contenu">
           <article className="mx-auto w-full max-w-3xl px-5 py-14">
@@ -100,7 +114,7 @@ export default function PricingPage() {
               <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">
                 {`Abonnement ${PLAN_LABEL}`}
               </p>
-              <p className="mt-3 text-5xl font-extrabold tracking-tight text-brand">{PRICE}</p>
+              <PriceHeadline />
               <p className="mt-2 text-muted">
                 {`${TRIAL_DAYS} jours d'essai dès l'inscription, sans carte`}
               </p>

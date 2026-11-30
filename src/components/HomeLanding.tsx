@@ -9,6 +9,7 @@ import {
   DEMO_HREF,
   MarketingShell,
   PRICE,
+  PriceHeadline,
   TrialBand,
   TRIAL_CTA,
   TRIAL_DAYS,
@@ -117,8 +118,8 @@ export default function HomeLanding() {
           />
           <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:py-20">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent-strong">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <p className="inline-flex max-w-xl flex-wrap items-center gap-2 rounded-full bg-accent-soft px-3.5 py-1.5 text-left text-xs font-bold uppercase leading-snug tracking-[0.14em] text-accent-strong">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                 0 % de commission · {PRICE}
               </p>
               <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
@@ -263,7 +264,7 @@ export default function HomeLanding() {
         <section id="tarif" aria-labelledby="tarif-titre" className="scroll-mt-28">
           <div className="reveal mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="tarif-titre" className={`${sectionTitle} text-center`}>
-              Un seul tarif, tout compris
+              Un seul tarif
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-lg text-muted">
               {TRIAL_DAYS} jours d&apos;essai dès l&apos;inscription, puis {PRICE} si vous
@@ -276,7 +277,7 @@ export default function HomeLanding() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">{PLAN_NAME}</p>
-                  <p className="mt-2 text-5xl font-extrabold tracking-tight text-brand">{PRICE}</p>
+                  <PriceHeadline />
                 </div>
                 <p className="rounded-full bg-accent-soft px-3.5 py-1.5 text-sm font-bold text-accent-strong">
                   0 % de commission

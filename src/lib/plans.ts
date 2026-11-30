@@ -10,6 +10,10 @@
  * est stocké sur le restaurant. Checkout ne reçoit un `trial_end` que pour
  * les jours encore devant, jamais un second essai de 14 jours.
  *
+ * `priceCents` reste le montant hors taxe (2 900 centimes, soit 29 €).
+ * Les pages, emails et métadonnées annoncent « 29 € HT/mois, soit 34,80 € TTC »
+ * (TVA 20 %). Ce module ne change pas le Price Stripe ni ce que Checkout prélève.
+ *
  * L'exigence d'abonnement est activée par défaut. `BILLING_ENFORCED=false`
  * (ou `0`, `off`, `non`) la coupe. `isBillingEnforced()` dans
  * `src/lib/access.ts` est le seul endroit qui lit cette variable.
@@ -47,6 +51,12 @@ export const ANNOUNCED_PLAN = PAID_PLAN;
 /** Nom de la variable qui peut désactiver l'exigence d'abonnement. Défaut : activée. */
 export const BILLING_ENFORCED_ENV = "BILLING_ENFORCED";
 
+/** TVA française ajoutée au prix hors taxe de l'abonnement. */
+export const VAT_RATE = 0.2;
+
+/** Mention courte affichée à côté du prix hors taxe. */
+export const VAT_NOTE = "TVA 20 % en sus";
+
 const euro = new Intl.NumberFormat("fr-FR", {
   style: "currency",
   currency: "EUR",
@@ -54,8 +64,77 @@ const euro = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 2,
 });
 
+const euroTtc = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Montant TTC en centimes. 2 900 × 1,20 = 3 480 exactement. */
+export function vatIncludedCents(priceCents: number): number {
+  return Math.round(priceCents * (1 + VAT_RATE));
+}
+
+/** Montant mensuel brut, sans mention de taxe : « 29 €/mois », ou « Gratuit ». */
 export function formatPlanPrice(priceCents: number): string {
   return priceCents === 0 ? "Gratuit" : `${euro.format(priceCents / 100)}/mois`;
+}
+
+/** « 29 € HT/mois », ou « Gratuit ». */
+export function formatPriceHt(priceCents: number): string {
+  if (priceCents === 0) return "Gratuit";
+  return `${euro.format(priceCents / 100)} HT/mois`;
+}
+
+/** « 34,80 € TTC », ou « Gratuit ». */
+export function formatPriceTtc(priceCents: number): string {
+  if (priceCents === 0) return "Gratuit";
+  return `${euroTtc.format(vatIncludedCents(priceCents) / 100)} TTC`;
+}
+
+/**
+ * Phrase publique de l'abonnement : « 29 € HT/mois, soit 34,80 € TTC ».
+ * « Gratuit » quand le montant est nul.
+ */
+export function formatPublicPrice(priceCents: number): string {
+  if (priceCents === 0) return "Gratuit";
+  return `${formatPriceHt(priceCents)}, soit ${formatPriceTtc(priceCents)}`;
+}
+
+/** Prix TTC pour schema.org, point décimal : « 34.80 ». */
+export function schemaPriceAmount(priceCents: number): string {
+  return (vatIncludedCents(priceCents) / 100).toFixed(2);
+}
+
+/**
+ * Offre schema.org de l'abonnement. `price` et `priceSpecification.price`
+ * sont le montant TTC ; `valueAddedTaxIncluded` le confirme.
+ */
+export function subscriptionOfferLd(url: string) {
+  const amount = schemaPriceAmount(ANNOUNCED_PLAN.priceCents);
+  const label = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
+  return {
+    "@type": "Offer",
+    name: `Abonnement ${ANNOUNCED_PLAN.label}`,
+    url,
+    price: amount,
+    priceCurrency: "EUR",
+    availability: "https://schema.org/InStock",
+    description: `${TRIAL_PERIOD_DAYS} jours d'essai dès l'inscription, sans carte bancaire, puis ${label}. ${VAT_NOTE}. Aucune commission sur les commandes.`,
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: amount,
+      priceCurrency: "EUR",
+      valueAddedTaxIncluded: true,
+      unitCode: "MON",
+      referenceQuantity: {
+        "@type": "QuantitativeValue",
+        value: 1,
+        unitCode: "MON",
+      },
+    },
+  };
 }
 
 const STATUS_LABELS: Record<string, string> = {
