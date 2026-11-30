@@ -34,7 +34,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Peut-on prendre une deuxième tournée sur la même table ?",
-    a: "Oui. Chaque envoi est une commande, avec son propre numéro et son suivi. La même table peut en envoyer plusieurs dans le service. Il n'y a pas de partage d'une addition en plusieurs paiements : une commande a un total.",
+    a: "Oui. Chaque envoi est une commande, avec son propre numéro et son suivi. La même table peut en envoyer plusieurs dans le service. Si le paiement en ligne est activé, l'addition de la table se partage aussi : par articles, ou en parts égales.",
   },
   {
     q: "Les commandes peuvent-elles rester ouvertes après minuit ?",
@@ -121,7 +121,7 @@ export default function BarCafeOrderPage() {
                 paragraphs={[
                   "Sans paiement en ligne, le bouton envoie la commande et l'écran la reçoit tout de suite. Le client règle ensuite au comptoir.",
                   `Le paiement en ligne se branche plus tard, depuis l'écran Paiements, sans changer les codes déjà posés. Le client paie alors avant que la commande n'apparaisse, sur une page Stripe ouverte sur le compte du bar. ${BRAND_NAME} n'ajoute pas de commission à ce montant et ne conserve pas l'argent. Les frais de traitement sont ceux de Stripe, à votre charge. L'abonnement du logiciel, ${PRICE} après ${TRIAL_DAYS} jours d'essai, est une facture à part.`,
-                  "Ce que le logiciel ne fait pas : il ne tient pas le tiroir-caisse, il ne suit pas le stock de bouteilles, il ne découpe pas une addition en plusieurs paiements, et il ne prend pas les réservations. L'équipe du comptoir se connecte avec un code qui n'ouvre que l'écran des commandes. Le mot de passe du responsable n'a pas à circuler.",
+                  "Ce que le logiciel ne fait pas : il ne tient pas le tiroir-caisse, il ne suit pas le stock de bouteilles, et il ne prend pas les réservations. L'addition d'une table, elle, se partage par articles ou en parts égales quand le paiement en ligne est activé. L'équipe du comptoir se connecte avec un code qui n'ouvre que l'écran des commandes. Le mot de passe du responsable n'a pas à circuler.",
                 ]}
               >
                 <p className="mt-4 text-base leading-relaxed">

@@ -26,7 +26,7 @@ export const metadata: Metadata = publicPageMetadata({
 const FAQ: FaqItem[] = [
   {
     q: "Peut-on commander le dessert après la galette ?",
-    a: "Oui. Chaque envoi est une commande, avec son numéro et son suivi. La même table peut en envoyer une deuxième plus tard, par exemple le dessert ou le café. Il n'y a pas de partage d'une seule addition en plusieurs paiements.",
+    a: "Oui. Chaque envoi est une commande, avec son numéro et son suivi. La même table peut en envoyer une deuxième plus tard, par exemple le dessert ou le café. L'addition peut aussi être payée en plusieurs fois, par articles ou en parts égales.",
   },
   {
     q: "Le logiciel livre-t-il vers le port ou le golfe ?",
@@ -85,7 +85,7 @@ export default function VannesTableOrderPage() {
                 paragraphs={[
                   "Dans une crêperie, le repas se fait souvent en deux temps. Le logiciel ne garde pas une addition ouverte à rallonger. Le client envoie une commande, puis une autre plus tard, depuis la même table. Chacune a son numéro, son total et son suivi.",
                   "La cuisine les voit l'une après l'autre, avec le nom de la table. La précision écrite dans le panier, jusqu'à 300 caractères, suit chaque envoi : une consigne du client, ou une cuisson qui n'est pas dans les options. Les options elles-mêmes, une garniture ou un supplément payant, sont des cases dont le prix s'ajoute au plat.",
-                  "Si le paiement en ligne est activé, chaque envoi se paie avant d'arriver en cuisine. Il n'y a pas de découpage d'un ticket unique entre les convives. Chacun peut envoyer ce qu'il prend. Sans paiement en ligne, les deux commandes partent en cuisine et le règlement se fait en salle, en une ou plusieurs fois, selon ce que la salle pratique déjà.",
+                  "Si le paiement en ligne est activé, la commande arrive en cuisine une fois payée. Les convives peuvent se partager l'addition, par articles ou en parts égales, ou chacun envoyer ce qu'il prend. Sans paiement en ligne, les commandes partent en cuisine et le règlement se fait en salle.",
                 ]}
               >
                 <p className="mt-4 text-base leading-relaxed">

@@ -38,7 +38,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Un groupe peut-il payer chacun sa part ?",
-    a: "Chacun peut envoyer sa propre commande depuis le QR code de la table, avec son total. Le logiciel ne découpe pas une seule addition en plusieurs paiements. La cuisine reçoit une commande par envoi, avec le nom de la table.",
+    a: "Chacun peut envoyer sa propre commande depuis le QR code de la table, avec son total. Si le paiement en ligne est activé, plusieurs personnes peuvent aussi se partager l'addition : par articles, ou en parts égales. La cuisine reçoit la commande quand elle est réglée, avec le nom de la table.",
   },
   {
     q: "Le wifi de la salle doit-il couvrir la terrasse ?",
@@ -99,7 +99,7 @@ export default function SaintMaloTableOrderPage() {
                 id="groupes"
                 title="Des groupes qui ne partagent pas une seule note"
                 paragraphs={[
-                  "Une tablée qui s'arrête entre deux visites commande souvent en plusieurs fois, et pas toujours pour le même payeur. Le logiciel ne découpe pas une addition en plusieurs paiements. Chaque envoi est une commande, avec un total.",
+                  "Une tablée qui s'arrête entre deux visites commande souvent en plusieurs fois, et pas toujours pour le même payeur. Chaque envoi est une commande, avec un total. L'addition de la table peut ensuite être payée en plusieurs fois, par articles ou en parts égales, si le paiement en ligne est activé.",
                   "Le QR code de la table permet à chacun d'envoyer la sienne : ses plats, son montant, et le même nom de table sur l'écran cuisine. Une deuxième commande, le café ou le dessert, part plus tard avec son propre numéro. La cuisine les voit séparément, pas comme des lignes ajoutées à la première.",
                   `Si le paiement en ligne est activé, chaque commande se règle sur le compte Stripe du restaurant avant d'arriver en cuisine. ${BRAND_NAME} n'ajoute pas de commission à ce montant. Sans Stripe, la commande part tout de suite et le règlement se fait en salle. Le détail est sur la page paiement à table.`,
                 ]}

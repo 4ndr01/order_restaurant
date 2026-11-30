@@ -42,6 +42,8 @@ type OrderRow = {
   customer_email: string | null;
   lines: OrderLine[];
   total: string;
+  tip: string;
+  paid_amount: string;
   note: string;
   status: OrderStatus;
   payment_status: PaymentStatus;
@@ -88,6 +90,8 @@ function mapOrder(row: OrderRow): Order {
     customerEmail: row.customer_email,
     lines: row.lines,
     total: Number(row.total),
+    tip: Number(row.tip ?? 0),
+    paidAmount: Number(row.paid_amount ?? 0),
     note: row.note,
     status: row.status,
     paymentStatus: row.payment_status,
@@ -116,6 +120,7 @@ type RestaurantRow = {
   orders_paused: boolean;
   opening_hours: unknown;
   is_demo: boolean;
+  tips_enabled: boolean;
 };
 
 function iso(value: Date | null): string | null {
@@ -154,6 +159,7 @@ function mapRestaurant(row: RestaurantRow): Restaurant {
     ordersPaused: row.orders_paused,
     openingHours: normalizeOpeningHours(row.opening_hours),
     isDemo: row.is_demo,
+    tipsEnabled: row.tips_enabled,
   };
 }
 
@@ -163,7 +169,7 @@ function restaurantColumns() {
     stripe_account_mode, stripe_customer_id, stripe_subscription_id,
     stripe_subscription_status, stripe_billing_mode, stripe_trial_consumed,
     trial_started_at, trial_ends_at, stripe_status_since, orders_paused, opening_hours,
-    is_demo
+    is_demo, tips_enabled
   `;
 }
 
@@ -430,6 +436,34 @@ export async function updateRestaurantService(
     `;
   }
   return getRestaurantById(restaurantId);
+}
+
+/** Active ou coupe le pourboire au paiement en ligne. */
+export async function setTipsEnabled(
+  restaurantId: string,
+  enabled: boolean,
+): Promise<Restaurant | null> {
+  await ensureSchema();
+  await sql`
+    UPDATE restaurants SET tips_enabled = ${enabled} WHERE id = ${restaurantId}
+  `;
+  return getRestaurantById(restaurantId);
+}
+
+/**
+ * Commandes dont une partie seulement est encaissée. La cuisine ne les voit
+ * pas : elles y arrivent quand le solde est payé.
+ */
+export async function listPartiallyPaidOrders(restaurantId: string): Promise<Order[]> {
+  await ensureSchema();
+  const rows = await sql<OrderRow[]>`
+    SELECT * FROM orders
+    WHERE restaurant_id = ${restaurantId}
+      AND payment_status = 'en_attente'
+      AND paid_amount > 0
+    ORDER BY created_at DESC
+  `;
+  return rows.map(mapOrder);
 }
 
 // ---- Menu (écriture, admin) ----
@@ -1040,6 +1074,7 @@ export async function markOrderPaid(
   const rows = await sql<OrderRow[]>`
     UPDATE orders SET
       payment_status = 'paye',
+      paid_amount = total,
       stripe_payment_intent_id = ${payment.paymentIntentId},
       customer_email = COALESCE(customer_email, ${payment.customerEmail}),
       paid_at = now(),
@@ -1069,7 +1104,12 @@ export async function markOrderRefunded(
   await ensureSchema();
   const rows = await sql<OrderRow[]>`
     UPDATE orders SET payment_status = 'rembourse', status = 'annulee', updated_at = now()
-    WHERE id = ${orderId} AND restaurant_id = ${restaurantId} AND payment_status = 'paye'
+    WHERE id = ${orderId}
+      AND restaurant_id = ${restaurantId}
+      AND (
+        payment_status = 'paye'
+        OR (payment_status = 'en_attente' AND paid_amount > 0)
+      )
     RETURNING *
   `;
   return rows[0] ? mapOrder(rows[0]) : null;
@@ -1213,6 +1253,7 @@ export async function getMenuViewStats(restaurantId: string): Promise<MenuViewSt
 /**
  * Commandes réellement passées entre deux jours inclus (heure de Paris), de la
  * plus ancienne à la plus récente. Les paiements abandonnés n'y figurent pas.
+ * Une addition encore ouverte mais déjà encaissée en partie y figure.
  */
 export async function listOrdersBetweenDays(
   restaurantId: string,
@@ -1223,7 +1264,8 @@ export async function listOrdersBetweenDays(
   const rows = await sql<OrderRow[]>`
     SELECT * FROM orders
     WHERE restaurant_id = ${restaurantId}
-      AND payment_status NOT IN ('en_attente', 'expire')
+      AND payment_status <> 'expire'
+      AND NOT (payment_status = 'en_attente' AND paid_amount = 0)
       AND created_at >= (${fromDay}::date::timestamp AT TIME ZONE 'Europe/Paris')
       AND created_at < ((${toDay}::date + 1)::timestamp AT TIME ZONE 'Europe/Paris')
     ORDER BY created_at ASC

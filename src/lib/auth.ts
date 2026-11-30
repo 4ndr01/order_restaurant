@@ -193,6 +193,7 @@ export async function signup(
       ordersPaused: false,
       openingHours: null,
       isDemo: false,
+      tipsEnabled: false,
     },
     session,
   };

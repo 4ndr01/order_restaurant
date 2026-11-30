@@ -41,6 +41,11 @@ export type Restaurant = {
    * et aucun paiement Stripe n'est créé.
    */
   isDemo: boolean;
+  /**
+   * Pourboire proposé au paiement en ligne. Désactivé tant que le
+   * restaurateur ne l'ouvre pas.
+   */
+  tipsEnabled: boolean;
 };
 
 export type Category = {
@@ -118,6 +123,10 @@ export type Order = {
   customerEmail: string | null;
   lines: OrderLine[];
   total: number;
+  /** Pourboire déjà encaissé, en plus du total des plats. */
+  tip: number;
+  /** Part des plats déjà encaissée. Égale au total une fois la commande payée. */
+  paidAmount: number;
   note: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;

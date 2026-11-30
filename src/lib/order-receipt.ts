@@ -38,7 +38,9 @@ export async function sendOrderReceipt(
       `${restaurantName} a bien reçu votre commande n° ${order.reference}, ` +
       `passée à ${formatTime(order.createdAt)} (${order.tableName}).\n\n` +
       `${lines}\n\n` +
-      `${order.paymentStatus === "paye" ? "Payé en ligne" : "Total"} : ${formatPrice(order.total)}\n${note}\n` +
+      `${order.paymentStatus === "paye" ? "Payé en ligne" : "Total"} : ${formatPrice(order.total)}\n` +
+      `${order.tip > 0 ? `Pourboire : ${formatPrice(order.tip)}\n` : ""}` +
+      `${note}\n` +
       `Suivez la préparation en direct ici :\n${trackingUrl}\n\n` +
       `Bon appétit !\n\n— ${BRAND_NAME}`,
   });

@@ -1,10 +1,8 @@
-import { OrderingClosedError } from "@/lib/access";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { loadGuestRestaurant } from "@/lib/demo-seed";
 import { sendOrderReceipt } from "@/lib/order-receipt";
-import { createCheckoutForOrder } from "@/lib/payments";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
-import { createOrder, listOrders, markOrderPaymentExpired, purgeExpiredDemoOrders } from "@/lib/repo";
+import { createOrder, listOrders, purgeExpiredDemoOrders } from "@/lib/repo";
 import { isStripeConfigured } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -83,27 +81,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
 
   const baseUrl = resolveBaseUrl(request.headers, null, new URL(request.url).origin);
 
-  // Paiement en ligne : la commande n'ira en cuisine qu'une fois payée, et le
-  // reçu partira à ce moment-là.
-  if (paymentRequired) {
-    try {
-      const checkoutUrl = await createCheckoutForOrder(restaurant, result, baseUrl);
-      return Response.json({ ...result, checkoutUrl }, { status: 201 });
-    } catch (error) {
-      if (error instanceof OrderingClosedError) {
-        await markOrderPaymentExpired(restaurant.id, result.id);
-        return Response.json({ error: error.message }, { status: 403 });
-      }
-      console.error("Création de la page de paiement impossible:", error);
-      await markOrderPaymentExpired(restaurant.id, result.id);
-      return Response.json(
-        { error: "Le paiement en ligne est momentanément indisponible. Réessayez dans un instant." },
-        { status: 502 },
-      );
-    }
-  }
+  // Paiement en ligne : la page suivante choisit le pourboire et, s'il y a
+  // lieu, la part de l'addition. La cuisine ne voit la commande qu'une fois
+  // le total encaissé, et le reçu part à ce moment-là.
 
-  if (result.customerEmail && !restaurant.isDemo) {
+  if (result.customerEmail && !restaurant.isDemo && !paymentRequired) {
     try {
       await sendOrderReceipt(
         result,

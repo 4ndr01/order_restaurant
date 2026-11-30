@@ -34,7 +34,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Un groupe peut-il partager une seule note ?",
-    a: "Pas en la découpant. Chaque personne peut envoyer sa commande depuis le QR code de la table, avec son propre total. Une tournée suivante est une nouvelle commande. Il n'y a pas de pourboire ajouté dans le parcours de paiement.",
+    a: "Oui, si le paiement en ligne est activé : chacun paie ses articles ou une part égale du reste. On peut aussi envoyer sa propre commande. Le pourboire se propose seulement si le restaurant l'a activé.",
   },
   {
     q: "Deux adresses, à Bouffay et sur l'île, tiennent-elles sur un compte ?",
@@ -75,7 +75,7 @@ export default function NantesTableOrderPage() {
                 paragraphs={[
                   "En fin de service, le temps manque pour repasser à chaque table avec l'addition et le terminal. Si le paiement en ligne est activé, le client paie en envoyant sa commande : la cuisine ne la voit qu'une fois que Stripe l'a confirmée, sur le compte du restaurant. Il n'attend pas qu'on lui apporte la note pour ce ticket.",
                   "Le paiement reste facultatif. Sans lui, le bouton envoie la commande tout de suite et le client règle en salle, au comptoir ou à table. Les codes ne changent pas le jour où Stripe est activé. Une page de paiement abandonnée expire au bout de 30 minutes et n'entre pas dans le service.",
-                  `${BRAND_NAME} n'ajoute pas de commission au montant payé. L'abonnement, ${PRICE}, est une facture à part. Il n'y a pas de pourboire dans le parcours : le total demandé est celui de la commande. Un pourboire du soir, en espèces ou sur le terminal de la salle, reste en dehors du logiciel.`,
+                  `${BRAND_NAME} n'ajoute pas de commission au montant payé. L'abonnement, ${PRICE}, est une facture à part. Le pourboire, s'il est activé par le restaurant, s'ajoute au paiement et part sur le même compte Stripe. Un pourboire en espèces reste possible en salle.`,
                 ]}
               >
                 <p className="mt-4 text-base leading-relaxed">

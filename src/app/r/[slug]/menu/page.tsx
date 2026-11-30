@@ -38,6 +38,7 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
         tableId={null}
         menu={menu}
         onlinePayment={!restaurant.isDemo && restaurant.onlinePayment && isStripeConfigured()}
+        tipsEnabled={restaurant.tipsEnabled}
         closedMessage={restaurant.isDemo ? null : serviceRefusal(restaurant)}
         demoNotice={restaurant.isDemo ? demoMenuNotice() : null}
       />
