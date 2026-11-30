@@ -1,12 +1,19 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import PartialPayments from "@/components/PartialPayments";
 import ServiceControls from "@/components/ServiceControls";
 import TeamAccess from "@/components/TeamAccess";
 import { orderClosureMessage, orderingRefusal } from "@/lib/access";
 import { getOwnerSession, getTeamAccess } from "@/lib/auth";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { formatPrice, parisDay } from "@/lib/format";
-import { getMenuViewStats, getRestaurantById, listMenuItems, listOrders } from "@/lib/repo";
+import {
+  getMenuViewStats,
+  getRestaurantById,
+  listMenuItems,
+  listOrders,
+  listPartiallyPaidOrders,
+} from "@/lib/repo";
 import { serviceRefusal } from "@/lib/service-hours";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +23,14 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
   const session = await getOwnerSession();
   if (!session) return null; // garanti par proxy.ts, ceinture et bretelles
 
-  const [restaurant, orders, menuItems, views, teamAccess, requestHeaders] = await Promise.all([
+  const [restaurant, orders, menuItems, views, teamAccess, requestHeaders, partials] = await Promise.all([
     getRestaurantById(session.restaurantId),
     listOrders(session.restaurantId),
     listMenuItems(session.restaurantId),
     getMenuViewStats(session.restaurantId),
     getTeamAccess(session.restaurantId),
     headers(),
+    listPartiallyPaidOrders(session.restaurantId),
   ]);
 
   // « Aujourd'hui » à l'heure de Paris, comme le compteur d'ouvertures du menu.
@@ -31,14 +39,21 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
   const active = orders.filter(
     (order) => order.status === "recue" || order.status === "en_preparation",
   );
-  const revenue = todayOrders
-    .filter((order) => order.status !== "annulee")
-    .reduce((sum, order) => sum + order.total, 0);
+  const todayPartials = partials.filter((order) => parisDay(order.createdAt) === today);
+  const revenue =
+    todayOrders
+      .filter((order) => order.status !== "annulee")
+      .reduce((sum, order) => sum + order.total, 0) +
+    todayPartials.reduce((sum, order) => sum + order.paidAmount, 0);
+  const tips = [...todayOrders, ...todayPartials]
+    .filter((order) => order.status !== "annulee" && order.paymentStatus !== "rembourse")
+    .reduce((sum, order) => sum + order.tip, 0);
 
   const stats: { label: string; value: string; hint?: string }[] = [
     { label: "Commandes du jour", value: String(todayOrders.length) },
     { label: "En cours en cuisine", value: String(active.length) },
     { label: "Chiffre d'affaires du jour", value: formatPrice(revenue) },
+    { label: "Pourboires du jour", value: formatPrice(tips) },
     {
       label: "Menu ouvert aujourd'hui",
       value: String(views.today),
@@ -108,6 +123,8 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
           </Link>
         ))}
       </div>
+
+      <PartialPayments orders={partials} />
 
       <TeamAccess
         teamUrl={`${resolveBaseUrl(requestHeaders)}/r/${slug}/equipe`}

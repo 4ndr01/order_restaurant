@@ -291,6 +291,77 @@ async function migrate(): Promise<void> {
   await sql`
     CREATE INDEX IF NOT EXISTS restaurant_tables_restaurant_idx ON restaurant_tables (restaurant_id)
   `;
+  // Pourboire (désactivé tant que le restaurateur ne l'ouvre pas) et montant
+  // déjà encaissé quand l'addition est partagée. Le fichier SQL du dépôt
+  // reprend les mêmes instructions : db/migrations/20261130160000_tips_and_bill_split.sql
+  await sql`
+    ALTER TABLE restaurants
+      ADD COLUMN IF NOT EXISTS tips_enabled boolean NOT NULL DEFAULT false
+  `;
+  await sql`
+    ALTER TABLE orders
+      ADD COLUMN IF NOT EXISTS tip numeric(10, 2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS paid_amount numeric(10, 2) NOT NULL DEFAULT 0
+  `;
+  await sql`
+    UPDATE orders
+    SET paid_amount = total
+    WHERE payment_status = 'paye' AND paid_amount = 0
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS bill_payments (
+      id text PRIMARY KEY,
+      restaurant_id text NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+      table_id text REFERENCES restaurant_tables(id) ON DELETE SET NULL,
+      table_name text NOT NULL DEFAULT '',
+      amount numeric(10, 2) NOT NULL,
+      tip numeric(10, 2) NOT NULL DEFAULT 0,
+      status text NOT NULL,
+      share_kind text NOT NULL,
+      equal_parts integer,
+      allocations jsonb NOT NULL,
+      tip_by_order jsonb NOT NULL DEFAULT '[]',
+      order_ids text[] NOT NULL,
+      refunded_order_ids text[] NOT NULL DEFAULT '{}',
+      client_token text,
+      stripe_checkout_session_id text,
+      stripe_payment_intent_id text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      paid_at timestamptz,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS bill_payments_checkout_session_idx
+      ON bill_payments (stripe_checkout_session_id)
+      WHERE stripe_checkout_session_id IS NOT NULL
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS bill_payments_payment_intent_idx
+      ON bill_payments (stripe_payment_intent_id)
+      WHERE stripe_payment_intent_id IS NOT NULL
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS bill_payments_open_client_token_idx
+      ON bill_payments (restaurant_id, client_token)
+      WHERE client_token IS NOT NULL AND status = 'en_attente'
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS bill_payments_restaurant_status_idx
+      ON bill_payments (restaurant_id, status, created_at DESC)
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS bill_payments_order_ids_idx
+      ON bill_payments USING gin (order_ids)
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS stripe_webhook_events (
+      event_id text PRIMARY KEY,
+      event_type text NOT NULL,
+      status text NOT NULL,
+      received_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
 }
 
 /**

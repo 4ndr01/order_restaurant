@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/auth";
+import { resolveBaseUrl } from "@/lib/base-url";
 import { refundOrder } from "@/lib/payments";
 import { getOrder, getRestaurantById, updateOrderStatus } from "@/lib/repo";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
@@ -24,7 +25,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   // Annuler une commande payée rembourse le client. Si Stripe refuse, la
   // commande reste active : on n'annule jamais sans avoir rendu l'argent.
-  if (status === "annulee" && existing.paymentStatus === "paye") {
+  const capturedOnline =
+    existing.paymentStatus === "paye" ||
+    (existing.paymentStatus === "en_attente" && existing.paidAmount > 0);
+  if (status === "annulee" && capturedOnline) {
     // Rembourser, c'est rendre l'argent du restaurant : décision du responsable.
     if (auth.session.role !== "owner") {
       return Response.json(
@@ -34,7 +38,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     const restaurant = await getRestaurantById(restaurantId);
     try {
-      const refunded = restaurant ? await refundOrder(restaurant, existing) : null;
+      const baseUrl = resolveBaseUrl(request.headers, null, new URL(request.url).origin);
+      const refunded = restaurant ? await refundOrder(restaurant, existing, baseUrl) : null;
       if (!refunded) {
         return Response.json({ error: "Commande introuvable." }, { status: 404 });
       }

@@ -10,6 +10,11 @@ const PAYMENT_LABELS: Record<PaymentStatus, string> = {
   rembourse: "Remboursé",
 };
 
+function paymentLabel(order: { paymentStatus: PaymentStatus; paidAmount: number }): string {
+  if (order.paymentStatus === "en_attente" && order.paidAmount > 0) return "Paiement partiel";
+  return PAYMENT_LABELS[order.paymentStatus];
+}
+
 const HEADER = [
   "Numéro",
   "Date",
@@ -20,6 +25,7 @@ const HEADER = [
   "Détail",
   "Articles",
   "Total TTC (€)",
+  "Pourboire (€)",
   "Précision pour la cuisine",
 ];
 
@@ -53,7 +59,7 @@ export function ordersToCsv(orders: Order[]): string {
         text(formatTime(order.createdAt)),
         text(order.tableName),
         text(STATUS_LABELS[order.status]),
-        text(PAYMENT_LABELS[order.paymentStatus]),
+        text(paymentLabel(order)),
         text(
           order.lines
             .map((line) => {
@@ -64,6 +70,7 @@ export function ordersToCsv(orders: Order[]): string {
         ),
         String(order.lines.reduce((sum, line) => sum + line.quantity, 0)),
         amount(order.total),
+        amount(order.tip),
         text(order.note),
       ].join(";"),
     );
