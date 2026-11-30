@@ -1,4 +1,5 @@
 import type { Allergen } from "./allergens";
+import type { CategoryTranslations, ItemTranslations } from "./menu-locale";
 import type { ChosenOption, OptionGroup } from "./menu-options";
 import type { OpeningHours } from "./service-hours";
 
@@ -48,6 +49,8 @@ export type Category = {
   restaurantId: string;
   name: string;
   position: number;
+  /** Noms en/es/de. Vide : le client voit le nom français. */
+  translations: CategoryTranslations;
 };
 
 export type MenuItem = {
@@ -64,6 +67,8 @@ export type MenuItem = {
   allergens: Allergen[];
   /** Cuisson, sauce, suppléments… vide si le plat se commande tel quel. */
   optionGroups: OptionGroup[];
+  /** Nom et description en/es/de. Une langue absente : le client voit le français. */
+  translations: ItemTranslations;
 };
 
 export type RestaurantTable = {

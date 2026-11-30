@@ -2,6 +2,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import AdminAccessBanner from "@/components/AdminAccessBanner";
+import EmailVerificationBanner from "@/components/EmailVerificationBanner";
 import BrandMark from "@/components/BrandMark";
 import LogoutButton from "@/components/LogoutButton";
 import {
@@ -11,6 +12,7 @@ import {
   type AdminSurface,
 } from "@/lib/access";
 import { getSession } from "@/lib/auth";
+import { ownerVerification } from "@/lib/email-verification";
 import { BRAND_NAME } from "@/lib/brand";
 import { getRestaurantById } from "@/lib/repo";
 import { deliverDueTrialEmails } from "@/lib/trial-email-send";
@@ -52,6 +54,13 @@ export default async function AdminLayout({
           : access?.phase === "past_due"
             ? { phase: "past_due" as const, daysLeft: access.graceDaysLeft }
             : null;
+  // Le restaurant de démo et l'équipe n'ont pas ce bandeau. Un email non
+  // confirmé n'empêche ni l'accès, ni l'essai, ni les commandes.
+  const emailVerified =
+    team || !restaurant || restaurant.isDemo
+      ? true
+      : ((await ownerVerification(session.ownerId))?.verified ?? true);
+
   // Le cron externe peut manquer une journée (service endormi, planificateur
   // en retard). L'ouverture de l'espace par le responsable rattrape alors
   // le rappel de son restaurant, sans ralentir l'affichage.
@@ -131,6 +140,7 @@ export default async function AdminLayout({
       ) : banner ? (
         <AdminAccessBanner slug={slug} phase={banner.phase} daysLeft={banner.daysLeft} />
       ) : null}
+      {!emailVerified && <EmailVerificationBanner />}
       {children}
     </div>
   );

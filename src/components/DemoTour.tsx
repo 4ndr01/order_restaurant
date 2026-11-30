@@ -15,6 +15,8 @@ import {
   type DemoTourPage,
   type TourState,
 } from "@/lib/demo-tour";
+import { MENU_COPY, fill, tourStepText, type MenuLocale } from "@/lib/menu-locale";
+import { TRIAL_PERIOD_DAYS } from "@/lib/plans";
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -50,7 +52,16 @@ function tourSnapshot(): string {
  * Un composant maison : pas de librairie, et le parcours ne se charge
  * que sur la démo (le parent ne le monte pas ailleurs).
  */
-export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: string }) {
+export default function DemoTour({
+  page,
+  slug,
+  locale = "fr",
+}: {
+  page: DemoTourPage;
+  slug: string;
+  locale?: MenuLocale;
+}) {
+  const copy = MENU_COPY[locale];
   const router = useRouter();
   const titleId = useId();
   const bodyId = useId();
@@ -162,6 +173,8 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
   const previous = adjacentTourStep(index, -1);
   const next = adjacentTourStep(index, 1);
   const progress = `${index + 1}/${DEMO_TOUR_STEPS.length}`;
+  const text = tourStepText(locale, step.id) ?? { title: step.title, body: step.body };
+  const signupLabel = fill(copy.tourSignup, { days: TRIAL_PERIOD_DAYS });
   // Sur un petit écran, la bulle se place à l'opposé de l'élément éclairé
   // pour ne pas couvrir le bouton (le panier, en bas, surtout).
   const pinTop =
@@ -208,14 +221,14 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
         <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-brand">
           <span aria-hidden="true">{progress}</span>
           <span className="sr-only" aria-live="polite">
-            Étape {index + 1} sur {DEMO_TOUR_STEPS.length}
+            {fill(copy.tourStep, { current: index + 1, total: DEMO_TOUR_STEPS.length })}
           </span>
         </p>
         <h2 id={titleId} className="mt-1 text-lg font-extrabold tracking-tight">
-          {step.title}
+          {text.title}
         </h2>
         <p id={bodyId} className="mt-1 text-sm leading-relaxed text-muted">
-          {step.body}
+          {text.body}
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           {previous !== null && (
@@ -224,7 +237,7 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
               onClick={() => go(previous)}
               className="min-h-11 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              Précédent
+              {copy.tourPrevious}
             </button>
           )}
           {step.cta ? (
@@ -233,7 +246,7 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
               data-tour-primary=""
               className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 text-center text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              {step.cta.label}
+              {step.id === "compte" ? signupLabel : step.cta.label}
             </Link>
           ) : (
             next !== null && (
@@ -243,7 +256,7 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
                 onClick={() => go(next)}
                 className="min-h-11 flex-1 rounded-full bg-brand px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Suivant
+                {copy.tourNext}
               </button>
             )
           )}
@@ -253,7 +266,7 @@ export default function DemoTour({ page, slug }: { page: DemoTourPage; slug: str
           onClick={dismiss}
           className="mt-2 min-h-11 w-full rounded-full text-sm font-semibold text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Passer
+          {copy.tourSkip}
         </button>
       </div>
     </>
@@ -274,7 +287,15 @@ function floatStyle(spot: Rect): { top: number; left: number } {
 }
 
 /** Relance le parcours à la première étape. Sur la cuisine, ramène à la carte. */
-export function RestartDemoTour({ page, slug }: { page: DemoTourPage; slug: string }) {
+export function RestartDemoTour({
+  page,
+  slug,
+  locale = "fr",
+}: {
+  page: DemoTourPage;
+  slug: string;
+  locale?: MenuLocale;
+}) {
   const router = useRouter();
   return (
     <button
@@ -285,7 +306,7 @@ export function RestartDemoTour({ page, slug }: { page: DemoTourPage; slug: stri
       }}
       className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      Revoir le tutoriel
+      {MENU_COPY[locale].tourRestart}
     </button>
   );
 }

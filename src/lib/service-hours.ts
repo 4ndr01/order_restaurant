@@ -113,8 +113,16 @@ export function minutesUntilNextOpening(hours: OpeningHours, now: Date): number 
   return null;
 }
 
-/** « aujourd'hui à 18h30 », « demain à 11h30 », « lundi à 12h », ou null si jamais ouvert. */
-export function nextOpeningLabel(hours: OpeningHours, now: Date): string | null {
+export type NextOpening = {
+  when: "today" | "tomorrow" | "weekday";
+  /** 0 = lundi, comme `OpeningHours`. */
+  dayIndex: number;
+  /** « HH:MM », heure de Paris. */
+  time: string;
+};
+
+/** Prochain début de créneau, ou null si le restaurant n'ouvre jamais. */
+export function nextOpening(hours: OpeningHours, now: Date): NextOpening | null {
   const { day, minutes } = parisClock(now);
   for (let offset = 0; offset <= 7; offset += 1) {
     const dayIndex = (day + offset) % 7;
@@ -122,11 +130,39 @@ export function nextOpeningLabel(hours: OpeningHours, now: Date): string | null 
       (range) => offset > 0 || toMinutes(range.start) > minutes,
     );
     if (next) {
-      const when = offset === 0 ? "aujourd'hui" : offset === 1 ? "demain" : DAY_LABELS[dayIndex];
-      return `${when} à ${formatTime(next.start)}`;
+      const when = offset === 0 ? "today" : offset === 1 ? "tomorrow" : "weekday";
+      return { when, dayIndex, time: next.start };
     }
   }
   return null;
+}
+
+/** « aujourd'hui à 18h30 », « demain à 11h30 », « lundi à 12h », ou null si jamais ouvert. */
+export function nextOpeningLabel(hours: OpeningHours, now: Date): string | null {
+  const next = nextOpening(hours, now);
+  if (!next) return null;
+  const when = next.when === "today" ? "aujourd'hui" : next.when === "tomorrow" ? "demain" : DAY_LABELS[next.dayIndex];
+  return `${when} à ${formatTime(next.time)}`;
+}
+
+export type ServiceClosure =
+  | { kind: "open" }
+  | { kind: "paused" }
+  | { kind: "closed"; opening: NextOpening | null };
+
+/**
+ * Même règle que `serviceRefusal`, sous une forme que la carte peut
+ * traduire. L'administration continue d'utiliser la phrase française.
+ */
+export function describeServiceClosure(
+  restaurant: { ordersPaused: boolean; openingHours: OpeningHours | null },
+  now = new Date(),
+): ServiceClosure {
+  if (restaurant.ordersPaused) return { kind: "paused" };
+  if (restaurant.openingHours && !isOpenAt(restaurant.openingHours, now)) {
+    return { kind: "closed", opening: nextOpening(restaurant.openingHours, now) };
+  }
+  return { kind: "open" };
 }
 
 /**

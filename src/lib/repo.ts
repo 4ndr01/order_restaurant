@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { normalizeAllergens } from "./allergens";
+import { foldText } from "./menu-import";
+import { normalizeCategoryTranslations, normalizeItemTranslations } from "./menu-locale";
 import { normalizeOptionGroups, resolveOptions } from "./menu-options";
 import { normalizeOpeningHours, serviceRefusal, type OpeningHours } from "./service-hours";
 import { createId, ensureSchema, sql } from "./db";
@@ -19,7 +21,13 @@ import type {
   RestaurantTable,
 } from "./types";
 
-type CategoryRow = { id: string; restaurant_id: string; name: string; position: number };
+type CategoryRow = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  position: number;
+  translations?: unknown;
+};
 type MenuItemRow = {
   id: string;
   restaurant_id: string;
@@ -31,6 +39,7 @@ type MenuItemRow = {
   photo_updated_at: Date | null;
   allergens: string[] | null;
   option_groups: unknown;
+  translations?: unknown;
 };
 type TableRow = { id: string; restaurant_id: string; name: string };
 type OrderRow = {
@@ -52,7 +61,13 @@ type OrderRow = {
 };
 
 function mapCategory(row: CategoryRow): Category {
-  return { id: row.id, restaurantId: row.restaurant_id, name: row.name, position: row.position };
+  return {
+    id: row.id,
+    restaurantId: row.restaurant_id,
+    name: row.name,
+    position: row.position,
+    translations: normalizeCategoryTranslations(row.translations),
+  };
 }
 
 function mapMenuItem(row: MenuItemRow): MenuItem {
@@ -67,6 +82,7 @@ function mapMenuItem(row: MenuItemRow): MenuItem {
     photoUrl: photoUrl(row.id, row.photo_updated_at),
     allergens: normalizeAllergens(row.allergens),
     optionGroups: normalizeOptionGroups(row.option_groups),
+    translations: normalizeItemTranslations(row.translations),
   };
 }
 
@@ -446,7 +462,31 @@ export async function createCategory(restaurantId: string, name: string): Promis
     INSERT INTO categories (id, restaurant_id, name, position)
     VALUES (${id}, ${restaurantId}, ${name}, ${position})
   `;
-  return { id, restaurantId, name, position };
+  return { id, restaurantId, name, position, translations: {} };
+}
+
+export async function updateCategory(
+  restaurantId: string,
+  categoryId: string,
+  patch: { name?: string; translations?: unknown },
+): Promise<Category | { error: string }> {
+  await ensureSchema();
+  const [existing] = await sql<CategoryRow[]>`
+    SELECT * FROM categories WHERE id = ${categoryId} AND restaurant_id = ${restaurantId}
+  `;
+  if (!existing) return { error: "Catégorie introuvable." };
+  const name =
+    patch.name !== undefined ? patch.name.trim().slice(0, 40) || existing.name : existing.name;
+  const translations =
+    patch.translations !== undefined
+      ? normalizeCategoryTranslations(patch.translations)
+      : normalizeCategoryTranslations(existing.translations);
+  await sql`
+    UPDATE categories
+    SET name = ${name}, translations = ${sql.json(translations)}
+    WHERE id = ${categoryId} AND restaurant_id = ${restaurantId}
+  `;
+  return { id: categoryId, restaurantId, name, position: existing.position, translations };
 }
 
 export async function deleteCategory(
@@ -480,6 +520,7 @@ export async function createMenuItem(
     available: boolean;
     allergens?: unknown;
     optionGroups?: unknown;
+    translations?: unknown;
   },
 ): Promise<MenuItem | { error: string }> {
   await ensureSchema();
@@ -492,14 +533,15 @@ export async function createMenuItem(
   const id = createId();
   const allergens = normalizeAllergens(data.allergens);
   const optionGroups = normalizeOptionGroups(data.optionGroups);
+  const translations = normalizeItemTranslations(data.translations);
   await sql`
     INSERT INTO menu_items (
       id, restaurant_id, category_id, name, description, price, available, allergens,
-      option_groups
+      option_groups, translations
     ) VALUES (
       ${id}, ${restaurantId}, ${data.categoryId}, ${data.name.slice(0, 80)},
       ${data.description.slice(0, 200)}, ${Math.round(data.price * 100) / 100}, ${data.available},
-      ${sql.array(allergens)}::text[], ${sql.json(optionGroups)}
+      ${sql.array(allergens)}::text[], ${sql.json(optionGroups)}, ${sql.json(translations)}
     )
   `;
   return {
@@ -513,6 +555,7 @@ export async function createMenuItem(
     photoUrl: null,
     allergens,
     optionGroups,
+    translations,
   };
 }
 
@@ -527,6 +570,7 @@ export async function updateMenuItem(
     available?: boolean;
     allergens?: unknown;
     optionGroups?: unknown;
+    translations?: unknown;
   },
 ): Promise<MenuItem | { error: string }> {
   await ensureSchema();
@@ -563,6 +607,10 @@ export async function updateMenuItem(
     optionGroups: normalizeOptionGroups(
       patch.optionGroups !== undefined ? patch.optionGroups : existing.option_groups,
     ),
+    translations:
+      patch.translations !== undefined
+        ? normalizeItemTranslations(patch.translations)
+        : normalizeItemTranslations(existing.translations),
   };
 
   await sql`
@@ -573,7 +621,8 @@ export async function updateMenuItem(
       category_id = ${next.categoryId},
       available = ${next.available},
       allergens = ${sql.array(next.allergens)}::text[],
-      option_groups = ${sql.json(next.optionGroups)}
+      option_groups = ${sql.json(next.optionGroups)},
+      translations = ${sql.json(next.translations)}
     WHERE id = ${itemId} AND restaurant_id = ${restaurantId}
   `;
 
@@ -583,6 +632,62 @@ export async function updateMenuItem(
     ...next,
     photoUrl: photoUrl(itemId, existing.photo_updated_at),
   };
+}
+
+/**
+ * Ajoute les plats d'un import déjà validé. Une catégorie inconnue est créée.
+ * Rien n'est remplacé : la carte existante reste en place.
+ */
+export async function importMenuRows(
+  restaurantId: string,
+  rows: {
+    category: string;
+    name: string;
+    description: string;
+    price: number;
+    allergens: readonly string[];
+  }[],
+): Promise<{ createdItems: number; createdCategories: number }> {
+  await ensureSchema();
+  return sql.begin(async (tx) => {
+    const existing = await tx<{ id: string; name: string; position: number }[]>`
+      SELECT id, name, position FROM categories WHERE restaurant_id = ${restaurantId}
+    `;
+    const byName = new Map(existing.map((category) => [foldText(category.name), category]));
+    let position = existing.reduce((max, category) => Math.max(max, category.position), 0);
+    let createdCategories = 0;
+    let createdItems = 0;
+
+    for (const row of rows) {
+      const key = foldText(row.category);
+      let category = byName.get(key);
+      if (!category) {
+        position += 1;
+        const id = createId();
+        const name = row.category.trim().slice(0, 40);
+        await tx`
+          INSERT INTO categories (id, restaurant_id, name, position)
+          VALUES (${id}, ${restaurantId}, ${name}, ${position})
+        `;
+        category = { id, name, position };
+        byName.set(key, category);
+        createdCategories += 1;
+      }
+      const allergens = normalizeAllergens(row.allergens);
+      await tx`
+        INSERT INTO menu_items (
+          id, restaurant_id, category_id, name, description, price, available, allergens
+        ) VALUES (
+          ${createId()}, ${restaurantId}, ${category.id}, ${row.name.trim().slice(0, 80)},
+          ${row.description.trim().slice(0, 200)}, ${Math.round(row.price * 100) / 100}, true,
+          ${tx.array(allergens)}::text[]
+        )
+      `;
+      createdItems += 1;
+    }
+
+    return { createdItems, createdCategories };
+  });
 }
 
 // ---- Photos des plats ----

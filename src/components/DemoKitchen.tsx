@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import DemoTour, { RestartDemoTour } from "@/components/DemoTour";
 import { api } from "@/lib/client";
-import { DEMO_TOUR_SIGNUP_LABEL } from "@/lib/demo-tour";
+import { fill, MENU_COPY, type MenuLocale } from "@/lib/menu-locale";
+import { TRIAL_PERIOD_DAYS } from "@/lib/plans";
 import { formatPrice, formatTime, minutesSince } from "@/lib/format";
 import { optionsLabel } from "@/lib/menu-options";
 import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
@@ -28,11 +29,13 @@ export default function DemoKitchen({
   restaurantName,
   initialOrders,
   retentionHours,
+  locale = "fr",
 }: {
   slug: string;
   restaurantName: string;
   initialOrders: Order[];
   retentionHours: number;
+  locale?: MenuLocale;
 }) {
   const [orders, setOrders] = useState(initialOrders);
   const [showArchive, setShowArchive] = useState(false);
@@ -93,7 +96,7 @@ export default function DemoKitchen({
           >
             Ouvrir la carte
           </Link>
-          <RestartDemoTour page="cuisine" slug={slug} />
+          <RestartDemoTour page="cuisine" slug={slug} locale={locale} />
         </div>
       </div>
 
@@ -181,10 +184,10 @@ export default function DemoKitchen({
           href="/signup"
           className="mt-4 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white"
         >
-          {DEMO_TOUR_SIGNUP_LABEL}
+          {fill(MENU_COPY[locale].tourSignup, { days: TRIAL_PERIOD_DAYS })}
         </Link>
       </div>
-      <DemoTour page="cuisine" slug={slug} />
+      <DemoTour page="cuisine" slug={slug} locale={locale} />
     </main>
   );
 }

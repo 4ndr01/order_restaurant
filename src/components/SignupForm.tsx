@@ -47,6 +47,7 @@ export default function SignupForm() {
       <p className="mt-2 text-muted">
         {TRIAL_PERIOD_DAYS} jours d&apos;essai dès l&apos;inscription, sans carte bancaire.
         Ensuite, {formatPlanPrice(ANNOUNCED_PLAN.priceCents)}. Votre menu est prêt en une minute.
+        Un email vous demande de confirmer votre adresse, sans bloquer l&apos;accès.
       </p>
 
       <form className="mt-8 space-y-4" onSubmit={handleSubmit}>

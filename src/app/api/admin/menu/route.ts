@@ -42,6 +42,7 @@ export async function POST(request: Request) {
     available: body.available !== false,
     allergens: body.allergens,
     optionGroups: body.optionGroups,
+    translations: body.translations,
   });
 
   if ("error" in result) {

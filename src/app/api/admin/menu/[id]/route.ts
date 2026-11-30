@@ -21,6 +21,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     available: typeof body.available === "boolean" ? body.available : undefined,
     allergens: Array.isArray(body.allergens) ? body.allergens : undefined,
     optionGroups: Array.isArray(body.optionGroups) ? body.optionGroups : undefined,
+    translations:
+      body.translations && typeof body.translations === "object" ? body.translations : undefined,
   });
 
   if ("error" in result) {
