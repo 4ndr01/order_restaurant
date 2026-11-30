@@ -46,7 +46,7 @@ export const SUD_EST = [
         title: "Le même prix au port et à Marseille",
         paragraphs: [
           `L'essai de ${TRIAL_DAYS} jours commence dans le navigateur. Six tables et un menu d'exemple sont à remplacer. Aucune carte bancaire n'est demandée. Ensuite, ${PRICE}, sans engagement.`,
-          `Le paiement des clients est facultatif. ${BRAND_NAME} n'ajoute pas de commission et ne propose pas de pourboire. Une page de paiement abandonnée expire au bout de 30 minutes.`,
+          `Le paiement des clients est facultatif. ${BRAND_NAME} n'ajoute pas de commission et laisse le pourboire fermé tant qu'il n'est pas activé. Une page de paiement abandonnée expire au bout de 30 minutes.`,
           "Le logiciel ne prend pas les réservations ni les livraisons. Marseille et Nice décrivent le même outil pour d'autres bords de mer.",
         ],
         links: [
@@ -89,7 +89,7 @@ export const SUD_EST = [
         id: "mirabeau",
         title: "Une terrasse longue, des envois qui ne partent pas tous ensemble",
         paragraphs: [
-          "Sur le cours, une table reprend souvent un café ou un dessert bien après le plat. Cet envoi est une nouvelle commande, avec son total et le nom de l'emplacement. La cuisine les voit se suivre. Il n'y a pas d'addition unique à découper en plusieurs paiements.",
+          "Sur le cours, une table reprend souvent un café ou un dessert bien après le plat. Cet envoi est une nouvelle commande, avec son total et le nom de l'emplacement. La cuisine les voit se suivre. Si le paiement en ligne est activé, cette addition se partage par articles ou en parts égales.",
           "Nommez les tables pour qu'on sache laquelle est sous les platanes et laquelle est en salle : Cours 4, Salle, Fond. Le QR code posé sur la table évite la confusion quand les rangées se ressemblent.",
           "Le libellé peut changer sans nouveau code. La suppression de la table, non. Il n'y a pas de maximum d'emplacements.",
         ],
@@ -119,7 +119,7 @@ export const SUD_EST = [
         title: "Pas de tarif du cours Mirabeau",
         paragraphs: [
           `L'abonnement est de ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription, que la salle donne sur le cours ou sur une rue étroite. Rien n'est prélevé pendant l'essai, tant que vous ne souscrivez pas.`,
-          `Le paiement en ligne est facultatif. ${BRAND_NAME} n'ajoute pas de commission au ticket et ne détient pas les sommes. Il n'y a pas de pourboire dans le parcours.`,
+          `Le paiement en ligne est facultatif. ${BRAND_NAME} n'ajoute pas de commission au ticket et ne détient pas les sommes. Le pourboire en ligne reste fermé tant que le restaurant ne l'active pas.`,
           "Marseille et Nîmes utilisent le même logiciel. Il ne gère pas les réservations ni les livraisons. Personne n'est envoyé à Aix poser les codes.",
         ],
         links: [
@@ -156,14 +156,14 @@ export const SUD_EST = [
     description: `Commande à table à Grenoble : place Grenette, fondue ou plat, chacun sa commande. ${PRICE} après ${TRIAL_DAYS} jours d'essai.`,
     h1: "La commande à table à Grenoble",
     blurb: "Place Grenette, salles de Berriat, et des tables où chacun envoie sa commande.",
-    intro: `À Grenoble, la place Grenette aligne des brasseries de centre, et Berriat ou le quartier Saint-Laurent d'autres salles, souvent plus petites. L'hiver, une table peut rester longtemps sur un plat à partager. ${BRAND_NAME} ne découpe pas ce plat en plusieurs paiements : chacun envoie sa commande, ou une personne envoie l'ensemble. ${PRICE} après ${TRIAL_DAYS} jours d'essai.`,
+    intro: `À Grenoble, la place Grenette aligne des brasseries de centre, et Berriat ou le quartier Saint-Laurent d'autres salles, souvent plus petites. L'hiver, une table peut rester longtemps sur un plat à partager. ${BRAND_NAME} ne force pas le découpage : chacun envoie sa commande, ou une personne envoie l'ensemble. Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales. ${PRICE} après ${TRIAL_DAYS} jours d'essai.`,
     sections: [
       {
         id: "table",
         title: "Une fondue, une raclette : une commande, ou plusieurs",
         paragraphs: [
           "Le logiciel ignore la recette. Il enregistre l'envoi : les lignes, les quantités, le total, le nom de la table. Si une personne règle pour le groupe, elle compose cet envoi. Si chacun prend un plat distinct, chacun scanne le même code et envoie le sien.",
-          "Il n'y a pas de troisième cas qui partagerait une addition déjà ouverte sur une autre caisse. Il n'y a pas de pourboire ajouté au total. Le montant demandé est celui de la commande.",
+          "Il n'y a pas de troisième cas qui partagerait une addition déjà ouverte sur une autre caisse. Le pourboire ne s'ajoute au total que si le restaurant l'a activé. Le montant demandé est celui de la commande.",
           "Un envoi suivant, un dessert ou un café, part à part. La cuisine le voit avec le même nom d'emplacement, après le précédent.",
         ],
         links: [{ href: "/blog/choisir-solution-commande-a-table", label: "Ce qu'une solution de commande à table fait, et ne fait pas" }],
@@ -236,7 +236,7 @@ export const SUD_EST = [
         title: "Le verre suivant n'allonge pas une note ouverte",
         paragraphs: [
           "Vous créez les vins au verre comme les autres lignes de la carte, avec leur prix. Le client les joint au plat ou en reprend un plus tard. Le logiciel ne fusionne pas les deux départs. Chacun a son total et son numéro.",
-          "Il n'y a pas de partage entre plusieurs cartes bancaires, ni de pourboire dans le parcours. Si une personne offre la tournée, elle l'envoie. Sinon, chacun utilise le QR code de la table.",
+          "Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales, ni de pourboire dans le parcours. Si une personne offre la tournée, elle l'envoie. Sinon, chacun utilise le QR code de la table.",
           "Sans paiement en ligne, l'envoi part et le règlement se fait en salle. Avec Stripe, la cuisine attend la confirmation, sur le compte du restaurant.",
         ],
         links: [{ href: "/blog/modes-de-paiement-restaurant", label: "Payer en salle ou en ligne" }],
@@ -339,7 +339,7 @@ export const SUD_EST = [
         title: "Encaisser en salle, l'abonnement à part",
         paragraphs: [
           `Sans paiement en ligne, le client commande et règle au comptoir ou à table. C'est le fonctionnement d'ouverture. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription.`,
-          `${BRAND_NAME} n'ajoute pas de commission si vous activez Stripe plus tard, et ne propose pas de pourboire. Les codes ne changent pas ce jour-là. Une page de paiement abandonnée expire au bout de 30 minutes.`,
+          `${BRAND_NAME} n'ajoute pas de commission si vous activez Stripe plus tard, et laisse le pourboire fermé tant qu'il n'est pas activé. Les codes ne changent pas ce jour-là. Une page de paiement abandonnée expire au bout de 30 minutes.`,
           "Lyon et Limoges décrivent le même logiciel. Il ne prend pas les réservations. Personne n'est envoyé à Clermont-Ferrand.",
         ],
         links: [

@@ -269,7 +269,7 @@ export default function KitchenBoard({
       status === "annulee" &&
       target?.paymentStatus === "paye" &&
       !window.confirm(
-        `Annuler la commande n° ${target.reference} et rembourser ${formatPrice(target.total)} au client ?`,
+        `Annuler la commande n° ${target.reference} et rembourser ${formatPrice(target.total + target.tip)} au client ?`,
       )
     ) {
       return;
@@ -415,6 +415,11 @@ export default function KitchenBoard({
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <span className="flex items-center gap-2 font-bold">
                     {formatPrice(order.total)}
+                    {order.tip > 0 && (
+                      <span className="text-sm font-medium text-muted">
+                        + {formatPrice(order.tip)} de pourboire
+                      </span>
+                    )}
                     {order.paymentStatus === "paye" && (
                       <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                         Payée

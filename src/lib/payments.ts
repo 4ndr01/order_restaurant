@@ -1,6 +1,23 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import type Stripe from "stripe";
 import { OrderingClosedError, orderingRefusal } from "./access";
+import {
+  HOLD_WITHOUT_SESSION_MS,
+  billIntegrationIdentifier,
+  refundCentsForOrder,
+} from "./bill";
+import {
+  attachBillSession,
+  expireBillPayment,
+  getBillPayment,
+  listPaidBillPaymentsForOrder,
+  listPendingBillPayments,
+  markBillPaymentPaid,
+  rememberOrderRefund,
+  toBillPaymentInput,
+  type StoredBillPayment,
+} from "./bill-store";
 import { DEMO_COUNTER_MESSAGE } from "./demo";
 import { optionsLabel } from "./menu-options";
 import { sendOrderReceipt } from "./order-receipt";
@@ -279,7 +296,6 @@ export async function createCheckoutForOrder(
       {
         mode: "payment",
         locale: "fr",
-        payment_method_types: ["card"],
         line_items: order.lines
           .filter((line) => line.unitPrice > 0)
           .map((line) => ({
@@ -399,20 +415,318 @@ export async function refreshOrderPayment(
   return { order: await applyCheckoutSession(restaurant, session, baseUrl), session };
 }
 
-/** Rembourse intégralement une commande payée, puis l'annule. */
-export async function refundOrder(restaurant: Restaurant, order: Order): Promise<Order | null> {
-  const paymentIntentId = await getOrderPaymentIntentId(restaurant.id, order.id);
-  if (!restaurant.stripeAccountId || !paymentIntentId) {
+/** Rembourse ce qui a été encaissé pour une commande (total ou parts), puis l'annule. */
+export async function refundOrder(
+  restaurant: Restaurant,
+  order: Order,
+  baseUrl: string,
+): Promise<Order | null> {
+  if (!restaurant.stripeAccountId) {
     throw new Error("Paiement introuvable pour cette commande.");
   }
-  await getStripe().refunds.create(
-    { payment_intent: paymentIntentId },
-    // Stripe refuse de rembourser au-delà du montant payé : réessayer plus
-    // tard ne peut pas rembourser deux fois.
-    {
-      stripeAccount: restaurant.stripeAccountId,
-      idempotencyKey: idempotencyKey(`refund-${order.id}`),
-    },
-  );
+  const accountId = restaurant.stripeAccountId;
+  await closeOpenBillPayments(restaurant, order.id, baseUrl);
+
+  const paid = await listPaidBillPaymentsForOrder(restaurant.id, order.id);
+  if (paid.length === 0) {
+    const paymentIntentId = await getOrderPaymentIntentId(restaurant.id, order.id);
+    if (!paymentIntentId) {
+      throw new Error("Paiement introuvable pour cette commande.");
+    }
+    await getStripe().refunds.create(
+      { payment_intent: paymentIntentId },
+      {
+        stripeAccount: accountId,
+        idempotencyKey: idempotencyKey(`refund-${order.id}`),
+      },
+    );
+    return markOrderRefunded(restaurant.id, order.id);
+  }
+
+  for (const payment of paid) {
+    const amount = refundCentsForOrder(toBillPaymentInput(payment), order.id);
+    if (amount <= 0 || !payment.paymentIntentId) continue;
+    try {
+      await getStripe().refunds.create(
+        { payment_intent: payment.paymentIntentId, amount },
+        {
+          stripeAccount: accountId,
+          idempotencyKey: idempotencyKey(`refund-${order.id}-${payment.id}`),
+        },
+      );
+    } catch (error) {
+      const code = (error as { code?: unknown }).code;
+      if (code !== "charge_already_refunded") throw error;
+    }
+    await rememberOrderRefund(payment.id, order.id);
+  }
   return markOrderRefunded(restaurant.id, order.id);
+}
+
+async function closeOpenBillPayments(
+  restaurant: Restaurant,
+  orderId: string,
+  baseUrl: string,
+): Promise<void> {
+  if (!restaurant.stripeAccountId) return;
+  const pending = await listPendingBillPayments(restaurant.id, [orderId]);
+  for (const payment of pending) {
+    if (!payment.sessionId) {
+      await expireBillPayment(restaurant.id, payment.id);
+      continue;
+    }
+    try {
+      const session = await getStripe().checkout.sessions.retrieve(payment.sessionId, undefined, {
+        stripeAccount: restaurant.stripeAccountId,
+      });
+      if (session.payment_status === "paid") {
+        await applyBillCheckoutSession(restaurant, session, baseUrl);
+        continue;
+      }
+      if (session.status === "open") {
+        await getStripe().checkout.sessions.expire(payment.sessionId, undefined, {
+          stripeAccount: restaurant.stripeAccountId,
+        });
+      }
+    } catch (error) {
+      console.error(`Fermeture du paiement ${payment.id} impossible:`, error);
+    }
+    await expireBillPayment(restaurant.id, payment.id);
+  }
+}
+
+function paymentIntentIdOf(session: Stripe.Checkout.Session): string | null {
+  return typeof session.payment_intent === "string"
+    ? session.payment_intent
+    : (session.payment_intent?.id ?? null);
+}
+
+function billPageUrl(
+  baseUrl: string,
+  restaurant: Restaurant,
+  payment: StoredBillPayment,
+  returnOrderId: string | null,
+): string {
+  if (returnOrderId) return `${baseUrl}/r/${restaurant.slug}/commande/${returnOrderId}`;
+  if (payment.tableId) return `${baseUrl}/r/${restaurant.slug}/table/${payment.tableId}/addition`;
+  return `${baseUrl}/r/${restaurant.slug}/commande/${payment.orderIds[0]}`;
+}
+
+/**
+ * Ouvre la page Stripe d'une part déjà réservée. Aucune commission : le
+ * paiement est créé sur le compte du restaurant, pourboire compris.
+ * Reprendre le même paiement renvoie la même page (clé d'idempotence stable).
+ */
+export async function createBillCheckout(
+  restaurant: Restaurant,
+  payment: StoredBillPayment,
+  baseUrl: string,
+  returnOrderId: string | null,
+): Promise<string | null> {
+  if (restaurant.isDemo) throw new OrderingClosedError(DEMO_COUNTER_MESSAGE);
+  if (!restaurant.stripeAccountId) throw new Error("Ce restaurant n'a pas de compte Stripe.");
+  const accountId = restaurant.stripeAccountId;
+
+  if (payment.sessionId) {
+    const existing = await getStripe().checkout.sessions.retrieve(payment.sessionId, undefined, {
+      stripeAccount: accountId,
+    });
+    if (existing.status === "open" && existing.url) return existing.url;
+    await applyBillCheckoutSession(restaurant, existing, baseUrl);
+    return null;
+  }
+
+  const orders = (
+    await Promise.all(payment.orderIds.map((orderId) => getOrder(restaurant.id, orderId)))
+  ).filter((order): order is Order => order !== null);
+  const page = billPageUrl(baseUrl, restaurant, payment, returnOrderId);
+  const name =
+    payment.shareKind === "equal" && payment.equalParts
+      ? `Part d'addition (${payment.equalParts}) — ${payment.tableName}`
+      : orders.length === 1
+        ? `Commande n° ${orders[0].reference} — ${payment.tableName}`
+        : `Addition — ${payment.tableName}`;
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    {
+      quantity: 1,
+      price_data: {
+        currency: "eur",
+        unit_amount: payment.amountCents,
+        product_data: { name: name.slice(0, 250) },
+      },
+    },
+  ];
+  if (payment.tipCents > 0) {
+    lineItems.push({
+      quantity: 1,
+      price_data: {
+        currency: "eur",
+        unit_amount: payment.tipCents,
+        product_data: { name: "Pourboire" },
+      },
+    });
+  }
+  const email = orders.find((order) => order.customerEmail)?.customerEmail ?? undefined;
+  // Huit lettres, stables pour ce paiement : un réessai envoie le même corps
+  // à Stripe et retrouve la session déjà créée.
+  const integrationIdentifier = billIntegrationIdentifier(payment.id || randomBytes(8).toString("hex"));
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await getStripe().checkout.sessions.create(
+      {
+        mode: "payment",
+        locale: "fr",
+        line_items: lineItems,
+        customer_email: email,
+        client_reference_id: payment.id,
+        integration_identifier: integrationIdentifier,
+        metadata: {
+          bill_payment_id: payment.id,
+          restaurant_id: restaurant.id,
+          amount_cents: String(payment.amountCents),
+          tip_cents: String(payment.tipCents),
+        },
+        payment_intent_data: {
+          description: name.slice(0, 500),
+          metadata: { bill_payment_id: payment.id, restaurant_id: restaurant.id },
+        },
+        expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_TTL_SECONDS,
+        success_url: `${page}?paiement=ok`,
+        cancel_url: page,
+      },
+      { stripeAccount: accountId, idempotencyKey: `bill-${payment.id}` },
+    );
+  } catch (error) {
+    await forgetUnreachableAccount(restaurant.id, accountId, error);
+    throw error;
+  }
+
+  try {
+    await attachBillSession(restaurant.id, payment.id, session.id);
+  } catch (error) {
+    await getStripe()
+      .checkout.sessions.expire(session.id, undefined, { stripeAccount: accountId })
+      .catch(() => {});
+    throw error;
+  }
+  if (!session.url) throw new Error("Stripe n'a pas renvoyé de page de paiement.");
+  return session.url;
+}
+
+/**
+ * Applique une session de part d'addition. Le webhook et le retour du client
+ * peuvent arriver ensemble : un seul des deux encaissé la part et envoie le reçu.
+ * `payment_status` doit être payé — une session « complete » encore impayée
+ * (moyen de paiement différé) ne libère pas la réservation.
+ */
+export async function applyBillCheckoutSession(
+  restaurant: Restaurant,
+  session: Stripe.Checkout.Session,
+  baseUrl: string,
+): Promise<void> {
+  const paymentId = session.metadata?.bill_payment_id;
+  if (!paymentId || session.metadata?.restaurant_id !== restaurant.id) return;
+  const payment = await getBillPayment(restaurant.id, paymentId);
+  if (!payment) return;
+
+  if (session.status === "expired") {
+    await expireBillPayment(restaurant.id, payment.id);
+    return;
+  }
+  if (session.status !== "complete" || session.payment_status !== "paid") return;
+
+  const expected = payment.amountCents + payment.tipCents;
+  if (session.currency !== "eur" || session.amount_total !== expected) {
+    console.error(
+      `Paiement incohérent ${payment.id} : ${session.amount_total} ${session.currency} reçus pour ${expected} centimes.`,
+    );
+    return;
+  }
+
+  const result = await markBillPaymentPaid({
+    restaurantId: restaurant.id,
+    paymentId: payment.id,
+    sessionId: session.id,
+    paymentIntentId: paymentIntentIdOf(session),
+    customerEmail: session.customer_details?.email ?? null,
+    amountCents: payment.amountCents,
+    tipCents: payment.tipCents,
+  });
+  if ("error" in result) {
+    if (result.error === "conflict") {
+      const intent = paymentIntentIdOf(session);
+      if (intent && restaurant.stripeAccountId) {
+        await getStripe().refunds.create(
+          { payment_intent: intent },
+          {
+            stripeAccount: restaurant.stripeAccountId,
+            idempotencyKey: `bill-conflict-${payment.id}`,
+          },
+        );
+      }
+      await expireBillPayment(restaurant.id, payment.id);
+      console.error(`Paiement ${payment.id} remboursé : l'addition avait déjà été prise.`);
+    } else if (result.error === "mismatch") {
+      console.error(`Paiement ${payment.id} non enregistré : montant ou session inattendus.`);
+    }
+    return;
+  }
+  if (!result.applied) return;
+
+  for (const orderId of result.justPaidOrderIds) {
+    const paid = await getOrder(restaurant.id, orderId);
+    if (!paid?.customerEmail) continue;
+    try {
+      await sendOrderReceipt(paid, restaurant.name, `${baseUrl}/r/${restaurant.slug}/commande/${paid.id}`);
+    } catch (error) {
+      console.error("Envoi du reçu de paiement impossible:", error);
+    }
+  }
+}
+
+/** Échec d'un paiement différé : la part redevient disponible. */
+export async function failBillCheckoutSession(
+  restaurant: Restaurant,
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const paymentId = session.metadata?.bill_payment_id;
+  if (!paymentId || session.metadata?.restaurant_id !== restaurant.id) return;
+  await expireBillPayment(restaurant.id, paymentId);
+}
+
+/** Interroge Stripe pour les parts encore ouvertes et applique le résultat. */
+export async function syncBillPayments(
+  restaurant: Restaurant,
+  orderIds: string[],
+  baseUrl: string,
+): Promise<void> {
+  if (!restaurant.stripeAccountId || orderIds.length === 0) return;
+  const pending = await listPendingBillPayments(restaurant.id, orderIds);
+  const now = Date.now();
+  for (const payment of pending) {
+    if (!payment.sessionId) {
+      if (now - payment.createdAtMs >= HOLD_WITHOUT_SESSION_MS) {
+        await expireBillPayment(restaurant.id, payment.id);
+      }
+      continue;
+    }
+    try {
+      const session = await getStripe().checkout.sessions.retrieve(payment.sessionId, undefined, {
+        stripeAccount: restaurant.stripeAccountId,
+      });
+      if (session.status === "open" && session.expires_at * 1000 <= now) {
+        await getStripe()
+          .checkout.sessions.expire(payment.sessionId, undefined, {
+            stripeAccount: restaurant.stripeAccountId,
+          })
+          .catch(() => {});
+        await expireBillPayment(restaurant.id, payment.id);
+        continue;
+      }
+      await applyBillCheckoutSession(restaurant, session, baseUrl);
+    } catch (error) {
+      console.error(`Vérification du paiement ${payment.id} impossible:`, error);
+    }
+  }
 }

@@ -1,10 +1,20 @@
 import { resolveBaseUrl } from "@/lib/base-url";
 import {
+  claimStripeWebhookEvent,
+  finishStripeWebhookEvent,
+  releaseStripeWebhookEvent,
+} from "@/lib/bill-store";
+import {
   applyPlatformSubscriptionCheckout,
   syncPlatformInvoicePaymentFailed,
   syncPlatformSubscription,
 } from "@/lib/billing";
-import { applyAccountUpdate, applyCheckoutSession } from "@/lib/payments";
+import {
+  applyAccountUpdate,
+  applyBillCheckoutSession,
+  applyCheckoutSession,
+  failBillCheckoutSession,
+} from "@/lib/payments";
 import { getRestaurantById } from "@/lib/repo";
 import { webhookSecrets } from "@/lib/stripe";
 import { constructEventWithSecrets } from "@/lib/webhook-signature";
@@ -45,15 +55,42 @@ export async function POST(request: Request) {
     return Response.json({ error: "Signature invalide." }, { status: 400 });
   }
 
+  const claim = await claimStripeWebhookEvent(event.id, event.type);
+  if (claim === "duplicate") return Response.json({ received: true });
+  if (claim === "busy") {
+    return Response.json({ error: "Notification déjà en cours de traitement." }, { status: 500 });
+  }
+
+  try {
+    await dispatchStripeEvent(event, request);
+    await finishStripeWebhookEvent(event.id);
+  } catch (error) {
+    await releaseStripeWebhookEvent(event.id);
+    console.error(`Notification Stripe ${event.id} non appliquée:`, error);
+    return Response.json({ error: "Traitement impossible." }, { status: 500 });
+  }
+
+  return Response.json({ received: true });
+}
+
+async function dispatchStripeEvent(
+  event: NonNullable<ReturnType<typeof constructEventWithSecrets>>,
+  request: Request,
+): Promise<void> {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
+    case "checkout.session.async_payment_failed":
     case "checkout.session.expired": {
       const session = event.data.object;
       if (!event.account) {
         // Compte plateforme. Les commandes, elles, sont payées sur le compte
         // connecté du restaurant et portent `event.account`.
-        if (session.mode === "subscription" && event.type !== "checkout.session.expired") {
+        if (
+          session.mode === "subscription" &&
+          event.type !== "checkout.session.expired" &&
+          event.type !== "checkout.session.async_payment_failed"
+        ) {
           await applyPlatformSubscriptionCheckout(session);
         }
         break;
@@ -67,7 +104,15 @@ export async function POST(request: Request) {
         break;
       }
       const baseUrl = resolveBaseUrl(request.headers, null, new URL(request.url).origin);
-      await applyCheckoutSession(restaurant, session, baseUrl);
+      if (session.metadata?.bill_payment_id) {
+        if (event.type === "checkout.session.async_payment_failed") {
+          await failBillCheckoutSession(restaurant, session);
+        } else {
+          await applyBillCheckoutSession(restaurant, session, baseUrl);
+        }
+      } else if (event.type !== "checkout.session.async_payment_failed") {
+        await applyCheckoutSession(restaurant, session, baseUrl);
+      }
       break;
     }
     case "customer.subscription.created":
@@ -89,6 +134,4 @@ export async function POST(request: Request) {
     default:
       break;
   }
-
-  return Response.json({ received: true });
 }

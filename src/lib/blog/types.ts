@@ -1,7 +1,7 @@
 import { BRAND_NAME } from "@/lib/brand";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
+import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPublicPrice } from "@/lib/plans";
 
-export const PRICE = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+export const PRICE = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
 export const TRIAL_DAYS = TRIAL_PERIOD_DAYS;
 export { BRAND_NAME };
 

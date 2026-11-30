@@ -110,7 +110,7 @@ export default function SaintBrieucTableOrderPage() {
                 title="Encaisser au comptoir, ou sur le téléphone"
                 paragraphs={[
                   "Beaucoup de brasseries du centre encaissent encore au comptoir. C'est le fonctionnement sans paiement en ligne : le client envoie sa commande, la cuisine ou le bar la reçoit, le règlement se fait en salle. Le QR code ne force pas la carte bancaire.",
-                  `Le paiement en ligne se branche plus tard, depuis l'écran Paiements, sans changer les codes. Le client paie alors sa commande sur le compte Stripe du restaurant, et elle n'arrive qu'une fois le paiement confirmé. ${BRAND_NAME} n'ajoute pas de commission à ce montant et ne conserve pas l'argent. Il n'y a pas de pourboire dans ce parcours, ni de partage d'une addition en plusieurs paiements. Chaque envoi a son total.`,
+                  `Le paiement en ligne se branche plus tard, depuis l'écran Paiements, sans changer les codes. Le client paie alors sur le compte Stripe du restaurant, et la commande n'arrive en cuisine qu'une fois le total réglé. ${BRAND_NAME} n'ajoute pas de commission et ne conserve pas l'argent. L'addition d'une table se partage par articles ou en parts égales. Le pourboire se propose si le restaurant l'active, et il est versé sur le même compte.`,
                   `L'abonnement du logiciel est ailleurs : ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte demandée à l'inscription. La page de Rennes décrit le même compte. Celle de Saint-Malo décrit un autre rythme, pas un autre prix. Le détail de l'encaissement est sur la page paiement à table.`,
                 ]}
               >

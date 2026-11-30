@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { joursLabel } from "@/lib/access";
-import { ANNOUNCED_PLAN, formatPlanPrice } from "@/lib/plans";
+import { ANNOUNCED_PLAN, formatPublicPrice } from "@/lib/plans";
 
 export default function AdminAccessBanner(
   props:
@@ -18,7 +18,7 @@ export default function AdminAccessBanner(
       },
 ) {
   const href = `/r/${props.slug}/admin/abonnement`;
-  const price = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
+  const price = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
 
   if (props.phase === "blocked") {
     const showBillingLink = props.audience === "owner" && props.billingLink;

@@ -10,7 +10,7 @@ export const EST_NORD = [
     description: `Commande à table à Strasbourg : winstub, tarte flambée, Petite France et Krutenau. Chacun envoie sa commande. ${PRICE} après ${TRIAL_DAYS} jours d'essai.`,
     h1: "La commande à table à Strasbourg",
     blurb: "Winstubs et tartes flambées, service de la Petite France ou de la Krutenau.",
-    intro: `À Strasbourg, un winstub de la Petite France et une salle de la Krutenau ne servent pas au même rythme. La tarte flambée arrive souvent au centre de la table, puis un plat, puis un autre. ${BRAND_NAME} ne découpe pas cette tablée en une note commune : chaque personne envoie sa commande depuis le QR code, et la cuisine la voit avec le nom de l'emplacement. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans déplacement.`,
+    intro: `À Strasbourg, un winstub de la Petite France et une salle de la Krutenau ne servent pas au même rythme. La tarte flambée arrive souvent au centre de la table, puis un plat, puis un autre. ${BRAND_NAME} laisse chaque personne envoyer sa commande depuis le QR code. Si le paiement en ligne est activé, l'addition de la table se partage aussi, par articles ou en parts égales. La cuisine voit le nom de l'emplacement. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans déplacement.`,
     sections: [
       {
         id: "partage",
@@ -18,7 +18,7 @@ export const EST_NORD = [
         paragraphs: [
           "Le logiciel ne sait pas qu'un plat est prévu pour plusieurs. Il enregistre ce que chaque envoi contient, avec un seul total. Si la salle a l'habitude qu'une personne règle pour le groupe, cette personne envoie l'ensemble. Si chacun commande le sien, chacun envoie le sien, depuis le même code de table. Il n'y a pas de troisième voie qui partagerait une addition déjà ouverte ailleurs.",
           "Une commande suivante, un dessert ou un nouveau tour de verres, part comme un nouvel envoi. Le nom de la table, celui que vous avez choisi, est repris à chaque fois. La cuisine n'a pas à deviner de quelle salle de la Petite France vient le ticket.",
-          "Il n'y a pas de pourboire ajouté dans le parcours de paiement. Le total demandé est celui de la commande. Un pourboire laissé en salle, en espèces ou sur le terminal du comptoir, reste en dehors du logiciel.",
+          "Le pourboire en ligne s'ajoute au paiement seulement si le restaurant l'a activé. Le total demandé est celui de la commande. Un pourboire laissé en salle, en espèces ou sur le terminal du comptoir, reste en dehors du logiciel.",
         ],
         links: [{ href: "/blog/pourboire-paiement-a-table", label: "Le pourboire, en dehors du parcours" }],
       },
@@ -89,8 +89,8 @@ export const EST_NORD = [
         id: "estaminet",
         title: "L'estaminet : des plats qui s'ajoutent, pas une note découpée",
         paragraphs: [
-          "Welsh, pot, dessert, verre : la table n'envoie pas forcément tout au premier passage. Chaque envoi est une commande, avec son total et le nom de l'emplacement. La cuisine les voit se suivre. Le logiciel ne fusionne pas ces envois en une addition à partager entre plusieurs cartes.",
-          "Si une seule personne règle pour la table, elle compose l'envoi. Si chacun prend le sien, chacun scanne le même code. Il n'y a pas de pourboire proposé dans le paiement en ligne. Le montant est celui des plats envoyés.",
+          "Welsh, pot, dessert, verre : la table n'envoie pas forcément tout au premier passage. Chaque envoi est une commande, avec son total et le nom de l'emplacement. La cuisine les voit se suivre. Si le paiement en ligne est activé, l'addition de la table se partage par articles ou en parts égales. Une note ouverte sur une autre caisse n'est pas lue.",
+          "Si une seule personne règle pour la table, elle compose l'envoi. Si chacun prend le sien, chacun scanne le même code. Le pourboire n'est proposé dans le paiement en ligne que si le restaurant l'a activé. Le montant est celui des plats envoyés.",
           "Le nom de la table est celui de la salle : Zinc, Banquette, Étage, Terrasse. Le QR code ne change pas quand le libellé change. Il cesse d'identifier la table si vous la supprimez.",
         ],
         links: [{ href: "/commande-a-table-bar-cafe", label: "Un QR code au comptoir" }],
@@ -265,7 +265,7 @@ export const EST_NORD = [
         title: "L'essai commence dans le navigateur",
         paragraphs: [
           `À l'inscription, ${TRIAL_DAYS} jours commencent. Rien n'est prélevé tout seul. Le menu d'exemple et six tables montrent le rendu. Ensuite, ${PRICE} si vous souscrivez, sans engagement.`,
-          `Le paiement en ligne est facultatif. ${BRAND_NAME} n'ajoute pas de commission au ticket et ne propose pas de pourboire. Une page de paiement abandonnée expire au bout de 30 minutes.`,
+          `Le paiement en ligne est facultatif. ${BRAND_NAME} n'ajoute pas de commission au ticket et laisse le pourboire fermé tant qu'il n'est pas activé. Une page de paiement abandonnée expire au bout de 30 minutes.`,
           "L'écran cuisine se recharge toutes les 5 secondes. Il doit rester ouvert. Un code équipe n'ouvre que lui. Nancy et Strasbourg sont le même logiciel, pour d'autres salles.",
         ],
         links: [

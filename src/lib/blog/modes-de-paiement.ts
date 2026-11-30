@@ -25,7 +25,7 @@ export const modesDePaiement = definePost({
       title: "Payer au moment d'envoyer la commande",
       paragraphs: [
         "Quand le paiement en ligne est activé, le bouton change de rôle. Il dit « Payer ». Le client est envoyé sur une page Stripe, et la cuisine ne reçoit la commande qu'une fois le paiement confirmé. Tant que cette confirmation n'est pas là, le plat n'est pas à préparer. Une page de paiement laissée en plan expire au bout de 30 minutes : elle n'entre pas dans les commandes du jour, et elle n'est pas servie. Tant qu'elle n'a pas expiré, la page de la commande permet de rouvrir le paiement.",
-        "Le montant demandé est le total de la commande, en euros. Il n'y a pas de ligne de pourboire, ni de montant libre à ajouter sur cette page. Il n'y a pas non plus de commission ajoutée par la plateforme. Ce que le client paie est ce qu'il a composé : quantités, options, prix saisis par le restaurant.",
+        "Le montant de départ est celui des plats, en euros. Si le paiement en ligne est activé, le client peut tout payer, choisir ses articles, ou prendre une part égale du reste. Si le restaurant a ouvert le pourboire, le client ajoute 0 %, 5 %, 10 %, 15 % ou un montant libre : il est encaissé avec le paiement et inscrit à part. Aucune commission de plateforme n'est ajoutée.",
         "Cela change le moment où la salle est payée. Elle n'attend plus la fin du repas pour cette commande-là. En échange, un client qui hésite, qui pose le téléphone, ou dont la carte est refusée, n'a pas lancé la cuisine. La salle doit le savoir avant d'activer l'option : ce n'est pas le même rythme qu'un envoi immédiat suivi d'un règlement au comptoir.",
       ],
     },
@@ -52,8 +52,8 @@ export const modesDePaiement = definePost({
       id: "limites",
       title: "Ce que ces modes ne couvrent pas",
       paragraphs: [
-        "Une commande a un seul total. On ne la découpe pas en plusieurs paiements pour que chaque convive règle sa part d'une note commune. Chacun peut envoyer sa propre commande depuis le QR code de la table, avec son propre total. Une tournée plus tard est une nouvelle commande. Si la salle a déjà ouvert une addition sur une autre caisse, ce logiciel ne la récupère pas.",
-        "Le pourboire n'est pas un mode de paiement proposé ici. Un pourboire en espèces, une cagnotte, ou le pourboire saisi sur le terminal de la salle quand on encaisse en salle, continuent en dehors. Quand le client paie en ligne, ce ticket-là ne contient pas de pourboire : la page ne le demande pas.",
+        "Chacun peut envoyer sa propre commande depuis le QR code de la table, avec son propre total. Une tournée plus tard est une nouvelle commande. Si le paiement en ligne est activé, l'addition de la table se partage aussi : par articles, ou en parts égales du reste. La cuisine reçoit les commandes quand le total est réglé. Une note déjà ouverte sur une autre caisse n'est ni lue ni répartie.",
+        "Le pourboire en ligne est un réglage, pas un mode imposé. Il est désactivé tant que le restaurant ne l'ouvre pas. Un pourboire en espèces, une cagnotte, ou le pourboire saisi sur le terminal de la salle quand on encaisse en salle, continuent en dehors du logiciel.",
         "Les titres-restaurant, les cartes cadeaux et les avoirs de la salle ne sont pas des boutons du parcours. Si le restaurant les accepte, c'est à son comptoir, sur ses propres outils. Le menu en ligne ne les encaisse pas à leur place.",
       ],
       links: [

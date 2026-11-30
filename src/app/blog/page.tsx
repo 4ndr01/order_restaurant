@@ -24,22 +24,38 @@ export const metadata: Metadata = publicPageMetadata({
 
 export default function BlogIndexPage() {
   const origin = publicSiteUrl().origin;
+  const organizationId = `${origin}/#organization`;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Blog",
-    name: `Blog ${BRAND_NAME}`,
-    description,
-    inLanguage: "fr-FR",
-    url: new URL("/blog", origin).href,
-    blogPost: BLOG_POSTS.map((post) => ({
-      "@type": "BlogPosting",
-      headline: post.title,
-      description: post.description,
-      datePublished: post.publishedAt,
-      dateModified: post.updatedAt,
-      url: new URL(post.href, origin).href,
-      inLanguage: "fr-FR",
-    })),
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: BRAND_NAME,
+        url: origin,
+        logo: `${origin}/brand/mark-512.png`,
+        areaServed: { "@type": "Country", name: "France" },
+      },
+      {
+        "@type": "Blog",
+        name: `Blog ${BRAND_NAME}`,
+        description,
+        inLanguage: "fr-FR",
+        url: new URL("/blog", origin).href,
+        publisher: { "@id": organizationId },
+        blogPost: BLOG_POSTS.map((post) => ({
+          "@type": "BlogPosting",
+          headline: post.title,
+          description: post.description,
+          datePublished: post.publishedAt,
+          dateModified: post.updatedAt,
+          url: new URL(post.href, origin).href,
+          inLanguage: "fr-FR",
+          author: { "@id": organizationId },
+          publisher: { "@id": organizationId },
+        })),
+      },
+    ],
   };
 
   return (

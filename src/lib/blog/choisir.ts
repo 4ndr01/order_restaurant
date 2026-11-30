@@ -39,7 +39,7 @@ export const choisir = definePost({
       title: "Ce que ce logiciel répond",
       paragraphs: [
         `Le client n'installe rien. Le QR code ouvre la carte dans le navigateur, avec le nom de la table. Sans paiement en ligne, il envoie et la cuisine reçoit tout de suite. Avec le paiement en ligne, il paie d'abord, sur le compte Stripe du restaurant, et la cuisine ne voit la commande qu'ensuite. ${BRAND_NAME} ne détient pas ces sommes et n'ajoute pas de commission au ticket. L'abonnement est une facture à part : ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription.`,
-        "Une page de paiement abandonnée expire au bout de 30 minutes et n'est pas servie. On coupe les commandes sans retirer les codes, et sans modifier les horaires. Un plat en rupture disparaît au prochain scan. Il n'y a pas de pourboire dans le parcours, ni de découpage d'une addition en plusieurs paiements. Les allergènes cochés parmi les 14 à déclaration obligatoire s'affichent avant l'envoi. Le restaurant reste responsable de cette liste, comme de ses prix.",
+        "Une page de paiement abandonnée expire au bout de 30 minutes et n'est pas servie. On coupe les commandes sans retirer les codes, et sans modifier les horaires. Un plat en rupture disparaît au prochain scan. Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales, et le pourboire se propose seulement si le restaurant l'a ouvert. Les allergènes cochés parmi les 14 à déclaration obligatoire s'affichent avant l'envoi. Le restaurant reste responsable de cette liste, comme de ses prix.",
         "L'écran cuisine se recharge toutes les 5 secondes et doit rester ouvert. Le son s'active d'un toucher. L'équipe y accède par un code, sans voir la carte, les paiements ni l'abonnement. Les horaires suivent l'heure de Paris, jusqu'à trois créneaux par jour. Hors créneau, la carte reste lisible.",
       ],
       links: [
@@ -51,7 +51,7 @@ export const choisir = definePost({
       id: "pas",
       title: "Ce qu'il ne faut pas lui demander",
       paragraphs: [
-        "Il ne gère pas les réservations, les livraisons, ni un plan de salle. Il ne lit pas une note ouverte sur une autre caisse. Il ne partage pas une addition. Il ne propose pas de pourboire. Il ne traduit pas la carte. Il n'envoie personne poser les codes ni former la salle sur place. Si l'un de ces points est le cœur de votre besoin, ce produit ne le couvre pas, et le dire avant l'essai évite une déception.",
+        "Il ne gère pas les réservations, les livraisons, ni un plan de salle. Il ne lit pas une note ouverte sur une autre caisse. Il ne traduit pas la carte. Il n'envoie personne poser les codes ni former la salle sur place. Le partage d'addition et le pourboire existent seulement avec le paiement en ligne, et le pourboire reste fermé tant que le restaurant ne l'active pas. Si les réservations sont le cœur du besoin, ce produit ne les couvre pas.",
         "Il ne donne pas non plus de chiffre sur « le temps gagné » ou « le ticket moyen ». Ces mesures dépendent de la salle. Un article peut expliquer quels délais le parcours peut toucher, l'attente pour noter et l'attente de l'addition, sans les convertir en pourcentage. Méfiez-vous d'un outil qui annonce un gain précis sans montrer sur quelles données.",
         "Deux restaurants, même dans la même rue, sont deux comptes. Il n'y a pas de tableau qui piloterait plusieurs adresses. Le tarif se répète pour chacune. C'est un point à connaître avant d'imaginer un seul abonnement pour un petit groupe.",
       ],

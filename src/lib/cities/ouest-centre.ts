@@ -46,7 +46,7 @@ export const OUEST_CENTRE = [
         title: "Régler au comptoir, ou avant que la cuisine ne voie la commande",
         paragraphs: [
           "Sans paiement en ligne, l'envoi part tout de suite et le client règle en salle. Avec Stripe, le bouton dit « Payer » et la cuisine ne reçoit la commande qu'une fois le paiement confirmé, sur le compte du restaurant.",
-          `${BRAND_NAME} n'ajoute pas de commission et ne propose pas de pourboire. Une page de paiement laissée en plan expire au bout de 30 minutes. Annuler une commande déjà payée rembourse l'intégralité du montant.`,
+          `${BRAND_NAME} n'ajoute pas de commission et laisse le pourboire fermé tant qu'il n'est pas activé. Une page de paiement laissée en plan expire au bout de 30 minutes. Annuler une commande déjà payée rembourse l'intégralité du montant.`,
           `L'essai de ${TRIAL_DAYS} jours commence à l'inscription, sans carte bancaire. Ensuite, ${PRICE}. Caen et Paris sont le même produit. Le logiciel ne prend pas les réservations ni les livraisons.`,
         ],
         links: [
@@ -119,7 +119,7 @@ export const OUEST_CENTRE = [
         title: "Le port, le comptoir, le téléphone",
         paragraphs: [
           "Le paiement en ligne est facultatif. Beaucoup de services du Vaugueux peuvent laisser le client commander et régler en salle. Les codes ne changent pas le jour où Stripe est activé.",
-          `Si le paiement est activé, la cuisine ne voit la commande qu'une fois Stripe l'a confirmée. L'argent va sur le compte du restaurant. ${BRAND_NAME} ne le détient pas, n'ajoute pas de commission, et ne propose pas de pourboire.`,
+          `Si le paiement est activé, la cuisine ne voit la commande qu'une fois Stripe l'a confirmée. L'argent va sur le compte du restaurant. ${BRAND_NAME} ne le détient pas, n'ajoute pas de commission, et laisse le pourboire fermé tant qu'il n'est pas activé.`,
           `Après ${TRIAL_DAYS} jours d'essai, l'abonnement est de ${PRICE}. Rouen et Rennes décrivent le même outil. Personne n'est envoyé à Caen pour l'installation.`,
         ],
         links: [
@@ -172,8 +172,8 @@ export const OUEST_CENTRE = [
         title: "Le premier envoi, puis le dessert, puis le verre",
         paragraphs: [
           "Le logiciel ne garde pas une note ouverte qui s'allonge pendant des heures. Le dessert envoyé plus tard est une nouvelle commande, avec son total et le même nom de table. La cuisine les voit arriver l'une après l'autre.",
-          "Il n'y a pas de découpage entre plusieurs cartes bancaires. Chacun paie ce qu'il envoie, si le paiement en ligne est activé. Une addition tenue sur une autre caisse n'est ni lue ni répartie.",
-          "Il n'y a pas de pourboire dans le parcours. Le total est celui de la commande. Un pourboire laissé sur la place, en espèces ou sur le terminal de la salle, reste en dehors.",
+          "Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales. Chacun paie ce qu'il envoie, si le paiement en ligne est activé. Une addition tenue sur une autre caisse n'est ni lue ni répartie.",
+          "Le pourboire en ligne reste fermé tant que le restaurant ne l'active pas. Le total est celui de la commande. Un pourboire laissé sur la place, en espèces ou sur le terminal de la salle, reste en dehors.",
         ],
         links: [{ href: "/blog/pourboire-paiement-a-table", label: "Pourboire et paiement à table" }],
       },
@@ -235,7 +235,7 @@ export const OUEST_CENTRE = [
         title: "La rue de Bourgogne, table après table",
         paragraphs: [
           "Nommez les emplacements avec les mots déjà utilisés en salle : Bourgogne 3, Cour, Salle, Comptoir. Ce nom est celui que le client et la cuisine lisent. Le QR code ne change pas si vous ajustez le libellé.",
-          "Chaque envoi est une commande. Un verre repris plus tard n'allonge pas une note commune : c'est un nouvel envoi, avec son total. Il n'y a pas de partage entre plusieurs paiements.",
+          "Chaque envoi est une commande. Un verre repris plus tard n'allonge pas une note commune : c'est un nouvel envoi, avec son total. Si le paiement en ligne est activé, l'addition de la table se partage par articles ou en parts égales.",
           "Le client sans code choisit sa table ou le comptoir. Dans une rue animée, le code posé sur la table évite de crier un numéro.",
         ],
         links: [{ href: "/commande-a-table-qr-code", label: "Comment la commande arrive en cuisine" }],
@@ -326,8 +326,8 @@ export const OUEST_CENTRE = [
         id: "verre",
         title: "Le verre suivant est une nouvelle commande",
         paragraphs: [
-          "Vous créez les vins au verre comme les autres lignes, avec leur prix. Le client peut les joindre au plat, ou en reprendre un plus tard. Le second envoi a son propre total. Il n'y a pas de note commune à découper.",
-          "Il n'y a pas de pourboire ajouté. Il n'y a pas de commission de plateforme sur le montant. Si le paiement en ligne est activé, Stripe demande le total de cet envoi, sur le compte du restaurant.",
+          "Vous créez les vins au verre comme les autres lignes, avec leur prix. Le client peut les joindre au plat, ou en reprendre un plus tard. Le second envoi a son propre total. Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales.",
+          "Le pourboire ne s'ajoute que s'il est activé. Il n'y a pas de commission de plateforme sur le montant. Si le paiement en ligne est activé, Stripe demande le total de cet envoi, sur le compte du restaurant.",
           "Sans paiement en ligne, le bouton envoie et le client règle en salle. Une page de paiement abandonnée, quand Stripe est actif, expire au bout de 30 minutes et n'entre pas en cuisine.",
         ],
         links: [{ href: "/paiement-a-table", label: "Paiement à table, sans commission ajoutée" }],

@@ -17,7 +17,7 @@ export const SUD_OUEST = [
         title: "Le verre et l'assiette : des envois, pas une note qui gonfle",
         paragraphs: [
           "Le logiciel ne tient pas une ardoise ouverte pendant toute la soirée. Ce que le client envoie a un total, un numéro, le nom de l'emplacement. Une assiette ou un verre plus tard part comme une commande suivante. Le bar ou la cuisine les voit dans l'ordre.",
-          "Il n'y a pas de partage d'addition en plusieurs cartes. La personne qui règle pour la table envoie l'ensemble. Sinon, chacun envoie le sien depuis le même QR code. Il n'y a pas de pourboire dans le parcours : le montant est celui de la commande.",
+          "Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales. La personne qui règle pour la table envoie l'ensemble. Sinon, chacun envoie le sien depuis le même QR code. Le pourboire en ligne reste fermé tant que le restaurant ne l'active pas : le montant est celui de la commande.",
           "Sans paiement en ligne, l'envoi part tout de suite et le règlement se fait au comptoir ou à table. Avec Stripe, la cuisine ne voit la commande qu'une fois le paiement confirmé, sur le compte du restaurant.",
         ],
         links: [
@@ -62,7 +62,7 @@ export const SUD_OUEST = [
     faq: [
       {
         q: "Un bar à vin peut-il enchaîner les verres sans ouvrir une note unique ?",
-        a: "Oui. Chaque envoi est une commande. Le suivant arrive à part, avec le nom de la table. Il n'y a pas d'addition commune à rallonger.",
+        a: "Oui. Chaque envoi est une commande. Le suivant arrive à part, avec le nom de la table. Chaque envoi suivant reste une commande à part. Si le paiement en ligne est activé, l'addition de la table se partage.",
       },
       {
         q: "Les quais et une cave à une autre adresse partagent-ils les QR codes ?",
@@ -123,7 +123,7 @@ export const SUD_OUEST = [
         title: "Le règlement en salle reste possible",
         paragraphs: [
           `Beaucoup de services du midi encaissent au comptoir. Sans paiement en ligne, c'est le fonctionnement de départ : la commande part, le client règle en salle. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription, couvre déjà ce service.`,
-          `Stripe se branche plus tard si vous le décidez, sans réimprimer. ${BRAND_NAME} n'ajoute pas de commission et ne propose pas de pourboire. Une page abandonnée expire au bout de 30 minutes.`,
+          `Stripe se branche plus tard si vous le décidez, sans réimprimer. ${BRAND_NAME} n'ajoute pas de commission et laisse le pourboire fermé tant qu'il n'est pas activé. Une page abandonnée expire au bout de 30 minutes.`,
           "Bordeaux et Clermont-Ferrand sont le même produit. Le logiciel ne prend pas les réservations. Une commande est un envoi, une fois le client assis ou au comptoir.",
         ],
         links: [
@@ -195,7 +195,7 @@ export const SUD_OUEST = [
         id: "tarif",
         title: "Le même abonnement qu'à Nîmes ou à Toulouse",
         paragraphs: [
-          `Il n'y a pas de tarif de l'Écusson. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription. Le paiement des clients est facultatif. ${BRAND_NAME} n'ajoute pas de commission et ne propose pas de pourboire.`,
+          `Il n'y a pas de tarif de l'Écusson. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription. Le paiement des clients est facultatif. ${BRAND_NAME} n'ajoute pas de commission et laisse le pourboire fermé tant qu'il n'est pas activé.`,
           "Si Stripe est activé, l'argent va sur le compte du restaurant. Une page abandonnée expire au bout de 30 minutes et n'est pas servie. Annuler une commande payée rembourse l'intégralité.",
           "Le logiciel ne gère pas les réservations ni les livraisons. Nîmes et Toulouse décrivent d'autres salles, avec la même offre.",
         ],
@@ -269,7 +269,7 @@ export const SUD_OUEST = [
         title: "Encaisser comme la salle l'a décidé",
         paragraphs: [
           `Le paiement en ligne n'est pas une condition pour ouvrir. Sans lui, le client commande et règle en salle. ${PRICE} après ${TRIAL_DAYS} jours d'essai couvre ce fonctionnement.`,
-          `${BRAND_NAME} n'ajoute pas de commission si Stripe est activé, et ne propose pas de pourboire. L'argent va sur le compte du restaurant. Une page abandonnée expire au bout de 30 minutes.`,
+          `${BRAND_NAME} n'ajoute pas de commission si Stripe est activé, et laisse le pourboire fermé tant qu'il n'est pas activé. L'argent va sur le compte du restaurant. Une page abandonnée expire au bout de 30 minutes.`,
           "Les allergènes cochés parmi les 14 à déclaration obligatoire s'affichent avant l'envoi. Montpellier et Aix-en-Provence sont le même logiciel, pour d'autres centres.",
         ],
         links: [
@@ -342,7 +342,7 @@ export const SUD_OUEST = [
         title: "Le paiement en salle reste le point de départ",
         paragraphs: [
           `Sans Stripe, le bouton envoie la commande et le client règle en salle, au comptoir ou à table. L'abonnement est de ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription. Il ne dépend pas de la saison.`,
-          `${BRAND_NAME} n'ajoute pas de commission et ne propose pas de pourboire si le paiement en ligne est activé. L'argent va sur le compte Stripe du restaurant. Une page abandonnée expire au bout de 30 minutes.`,
+          `${BRAND_NAME} n'ajoute pas de commission. Si le paiement en ligne est activé, le pourboire reste fermé tant que le restaurant ne l'ouvre pas. L'argent va sur le compte Stripe du restaurant. Une page abandonnée expire au bout de 30 minutes.`,
           "Montpellier et Toulouse sont le même produit. Un code équipe ouvre l'écran cuisine sans ouvrir l'abonnement. Le son s'active d'un toucher en début de service.",
         ],
         links: [

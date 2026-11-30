@@ -26,29 +26,30 @@ export default function BlogArticle({ post }: { post: BlogPost }) {
   const origin = publicSiteUrl().origin;
   const url = new URL(post.href, origin).href;
   const others = BLOG_POSTS.filter((item) => item.slug !== post.slug);
+  const organizationId = `${origin}/#organization`;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.description,
-    inLanguage: "fr-FR",
-    datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
-    mainEntityOfPage: url,
-    author: {
-      "@type": "Organization",
-      name: BRAND_NAME,
-      url: origin,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: BRAND_NAME,
-      url: origin,
-      logo: {
-        "@type": "ImageObject",
-        url: `${origin}/brand/mark-512.png`,
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: BRAND_NAME,
+        url: origin,
+        logo: `${origin}/brand/mark-512.png`,
+        areaServed: { "@type": "Country", name: "France" },
       },
-    },
+      {
+        "@type": "Article",
+        headline: post.title,
+        description: post.description,
+        inLanguage: "fr-FR",
+        datePublished: post.publishedAt,
+        dateModified: post.updatedAt,
+        mainEntityOfPage: url,
+        author: { "@id": organizationId },
+        publisher: { "@id": organizationId },
+      },
+    ],
   };
 
   return (

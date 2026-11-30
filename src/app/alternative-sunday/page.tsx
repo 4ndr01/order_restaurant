@@ -43,7 +43,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Peut-on partager l'addition ou laisser un pourboire dans l'application ?",
-    a: "Non. Une commande a un seul total. Le client peut envoyer une autre commande plus tard, depuis la même table. Il n'y a pas de découpage de l'addition en plusieurs paiements, ni de pourboire ajouté dans le parcours.",
+    a: "Oui, si le paiement en ligne est activé. Plusieurs clients d'une table paient chacun leurs articles, ou une part égale du reste. Le pourboire (0 %, 5 %, 10 %, 15 % ou un montant libre) se choisit avant de payer, seulement si le restaurant l'a activé. Il est désactivé par défaut.",
   },
   {
     q: "Où va l'argent si le client paie en ligne ?",
@@ -137,7 +137,7 @@ export default function SundayAlternativePage() {
                 title="Ce qui est inclus, et ce qui ne l'est pas"
                 paragraphs={[
                   "Le même abonnement couvre la carte (catégories, photos, allergènes, plats en rupture, options), les QR codes sans quota de tables, l'écran cuisine, les tickets imprimés, les horaires, l'accès équipe par un code, le suivi du client et l'export CSV des commandes, sur un an au plus. Il n'y a pas d'option payante à ajouter pour débloquer l'écran cuisine ou les codes.",
-                  "Plusieurs choses qu'on cherche parfois en comparant des applications de paiement à table ne sont pas dans le produit. L'addition ne se découpe pas en plusieurs paiements. Il n'y a pas de pourboire proposé dans le parcours. Le logiciel ne lit pas une note saisie sur une autre caisse, ne gère pas les réservations, et ne fait pas la livraison. Le restaurant reste le vendeur : une réclamation sur un plat ou un montant s'adresse à lui.",
+                  "Plusieurs choses qu'on cherche parfois en comparant des applications de paiement à table ne sont pas dans le produit. Le logiciel ne lit pas une note saisie sur une autre caisse, ne gère pas les réservations, et ne fait pas la livraison. L'addition d'une table se partage par articles ou en parts égales, et le pourboire se propose seulement si le restaurant l'active. Le restaurant reste le vendeur : une réclamation sur un plat ou un montant s'adresse à lui.",
                   "Vous pouvez poser les codes et servir avec un règlement en salle pendant l'essai, puis décider ensuite d'activer Stripe. Les codes déjà imprimés ne changent pas. Le guide suit cet ordre : carte, tables, test, impression, écran laissé ouvert pendant le service.",
                 ]}
               >

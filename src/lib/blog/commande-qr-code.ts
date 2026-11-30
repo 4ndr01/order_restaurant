@@ -62,7 +62,7 @@ export const commandeQrCode = definePost({
       title: "Le paiement, seulement si vous l'activez",
       paragraphs: [
         `La commande à table fonctionne sans encaissement en ligne. C'est même le point de départ. L'essai de ${TRIAL_DAYS} jours commence à la création du restaurant, sans carte bancaire. Rien n'est prélevé tant que vous ne souscrivez pas. Ensuite, l'abonnement est de ${PRICE}, sans engagement : la résiliation se fait dans le portail Stripe, depuis la page Abonnement.`,
-        `Si le paiement en ligne est activé, le client paie avant que la cuisine ne voie la commande, sur le compte Stripe du restaurant. ${BRAND_NAME} n'ajoute pas de commission à ce montant et ne détient pas les sommes. Une page de paiement abandonnée expire au bout de 30 minutes. Il n'y a pas de pourboire dans le parcours, ni de partage d'une addition en plusieurs paiements.`,
+        `Si le paiement en ligne est activé, le client paie avant que la cuisine ne voie la commande, sur le compte Stripe du restaurant. L'addition de la table se partage par articles ou en parts égales. Le pourboire, s'il est activé dans les réglages, s'ajoute à ce paiement. ${BRAND_NAME} n'ajoute pas de commission et ne détient pas les sommes. Une page de paiement abandonnée expire au bout de 30 minutes.`,
         "Le logiciel ne gère pas les réservations, les livraisons, ni le plan de salle. Une commande est un envoi, avec un total. Le client peut en envoyer une autre plus tard, depuis la même table. Ce guide vaut pour une salle de Rennes, de Lyon ou d'une ville qui n'a pas encore de page : le produit ne change pas selon l'adresse.",
       ],
       links: [

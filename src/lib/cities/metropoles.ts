@@ -38,8 +38,8 @@ export const METROPOLES = [
         title: "Plusieurs envois sur la même table, pas une note à découper",
         paragraphs: [
           "Une table de quatre n'envoie pas toujours tout d'un coup. Chaque envoi est une commande : ses plats, son total, son numéro. Un dessert ou une tournée plus tard arrive comme une commande suivante, avec le nom de l'emplacement. La cuisine les voit l'une après l'autre.",
-          "Il n'y a pas d'addition commune à partager en plusieurs cartes. Chacun paie la commande qu'il envoie, si le paiement en ligne est activé. Une note déjà ouverte sur une autre caisse n'est ni lue ni répartie par ce logiciel.",
-          `Le paiement en ligne reste facultatif. Sans lui, le client envoie et règle en salle. Avec lui, la cuisine ne voit la commande qu'une fois que Stripe l'a confirmée, sur le compte du restaurant. ${BRAND_NAME} n'ajoute pas de commission à ce montant. Le parcours ne propose pas de pourboire : le total demandé est celui de la commande.`,
+          "Si le paiement en ligne est activé, l'addition de la table se partage par articles ou en parts égales. Chacun paie la commande qu'il envoie, si le paiement en ligne est activé. Une note déjà ouverte sur une autre caisse n'est ni lue ni répartie par ce logiciel.",
+          `Le paiement en ligne reste facultatif. Sans lui, le client envoie et règle en salle. Avec lui, la cuisine ne voit la commande qu'une fois que Stripe l'a confirmée, sur le compte du restaurant. ${BRAND_NAME} n'ajoute pas de commission à ce montant. Le parcours laisse le pourboire fermé tant qu'il n'est pas activé : le total demandé est celui de la commande.`,
         ],
         links: [
           { href: "/paiement-a-table", label: "Le paiement à table" },
@@ -144,7 +144,7 @@ export const METROPOLES = [
       },
       {
         q: "Une tablée peut-elle partager l'addition en plusieurs cartes bancaires ?",
-        a: "Non. Chaque envoi a un seul total. Une personne peut envoyer sa commande, une autre la sienne, depuis le même QR code de table. Le logiciel ne découpe pas une note déjà ouverte sur une autre caisse.",
+        a: "Oui, si le paiement en ligne est activé : chacun paie ses articles ou une part égale du reste. Chacun peut aussi envoyer sa propre commande depuis le même QR code. Une note déjà ouverte sur une autre caisse n'est pas lue.",
       },
       {
         q: "Le déjeuner de la Part-Dieu et le dîner peuvent-ils avoir des horaires différents ?",
@@ -204,7 +204,7 @@ export const METROPOLES = [
         title: "Même tarif sur le port et à Aix",
         paragraphs: [
           `Le quartier ne change pas l'abonnement. ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte à l'inscription. Le paiement des clients est une autre question, et il reste facultatif. Sans Stripe, la commande part tout de suite et le règlement se fait en salle. Avec Stripe, elle n'arrive en cuisine qu'une fois payée, sur le compte du restaurant.`,
-          `${BRAND_NAME} n'ajoute pas de commission au ticket et ne propose pas de pourboire dans le parcours. Les frais de carte, si le paiement en ligne est activé, sont ceux de Stripe. L'écran Paiements indique environ 1,5 % + 0,25 € pour une carte européenne : le montant exact est celui de Stripe.`,
+          `${BRAND_NAME} n'ajoute pas de commission au ticket et laisse le pourboire fermé tant qu'il n'est pas activé dans le parcours. Les frais de carte, si le paiement en ligne est activé, sont ceux de Stripe. L'écran Paiements indique environ 1,5 % + 0,25 € pour une carte européenne : le montant exact est celui de Stripe.`,
           "Aix-en-Provence et Toulon utilisent le même logiciel. Leurs pages décrivent d'autres salles : le cours Mirabeau n'a pas le rythme d'une terrasse du Vieux-Port.",
         ],
         links: [
@@ -248,7 +248,7 @@ export const METROPOLES = [
         title: "Une tournée, puis une autre, sur la place ou dans la salle",
         paragraphs: [
           "Le logiciel ne garde pas une note ouverte qui gonfle pendant des heures. Chaque envoi a ses boissons, ses plats, son total, son numéro. La table peut en envoyer plusieurs dans la soirée. La cuisine ou le bar les voit arriver l'un après l'autre.",
-          "Cela sert une terrasse où l'on reprend un verre sans rappeler quelqu'un à la table, et une salle où le dessert part longtemps après le plat. Il n'y a pas de partage d'une addition en plusieurs paiements. Chacun règle la commande qu'il envoie, si le paiement en ligne est activé.",
+          "Cela sert une terrasse où l'on reprend un verre sans rappeler quelqu'un à la table, et une salle où le dessert part longtemps après le plat. Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales. Chacun règle la commande qu'il envoie, si le paiement en ligne est activé.",
           "Un client qui n'a pas de code sous les yeux choisit une table dans le panier, ou « À emporter / au comptoir ». Le code posé sur la table, ou sur le présentoir de la terrasse, évite de demander le numéro quand le bruit couvre la salle.",
         ],
         links: [{ href: "/commande-a-table-bar-cafe", label: "QR code au comptoir d'un bar ou d'un café" }],
@@ -290,7 +290,7 @@ export const METROPOLES = [
     faq: [
       {
         q: "Les verres commandés plus tard forment-ils une seule note ?",
-        a: "Non. Chaque envoi est une commande, avec son total. La table peut en envoyer plusieurs. Il n'y a pas d'addition commune à découper.",
+        a: "Chaque envoi est une commande, avec son total, et la table peut en envoyer plusieurs. Si le paiement en ligne est activé, l'addition se partage par articles ou en parts égales.",
       },
       {
         q: "Saint-Cyprien et le centre peuvent-ils partager les QR codes ?",
@@ -352,7 +352,7 @@ export const METROPOLES = [
         title: "Le règlement ne dépend pas de la saison",
         paragraphs: [
           `Il n'y a pas de tarif d'été ni de tarif du Vieux-Nice. ${PRICE} après ${TRIAL_DAYS} jours d'essai. Le paiement des clients, lui, est facultatif. Beaucoup de salles continuent d'encaisser au comptoir : dans ce cas, le bouton envoie la commande tout de suite.`,
-          `Si Stripe est activé, le client paie avant que la cuisine ne voie la commande, sur le compte du restaurant. ${BRAND_NAME} n'ajoute pas de commission et ne détient pas les sommes. Il n'y a pas de pourboire dans ce parcours.`,
+          `Si Stripe est activé, le client paie avant que la cuisine ne voie la commande, sur le compte du restaurant. ${BRAND_NAME} n'ajoute pas de commission et ne détient pas les sommes. Le pourboire en ligne reste fermé tant que le restaurant ne l'active pas.`,
           "Le logiciel ne gère pas les réservations ni les livraisons. Une commande est un envoi, une fois le client assis ou au comptoir. Toulon et Marseille décrivent le même outil pour d'autres bords de mer.",
         ],
         links: [
