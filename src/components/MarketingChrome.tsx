@@ -1,7 +1,9 @@
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import LegalLinks from "@/components/LegalLinks";
+import { BLOG_POSTS } from "@/lib/blog";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
+import { CITY_DIRECTORY } from "@/lib/cities/directory";
 import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPlanPrice } from "@/lib/plans";
 
 export const PRICE = formatPlanPrice(ANNOUNCED_PLAN.priceCents);
@@ -16,6 +18,8 @@ export const secondaryCta =
 
 export const primaryCta =
   "card-float min-h-12 items-center justify-center rounded-full bg-brand px-6 text-center text-base font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+const CITIES_ALPHA = [...CITY_DIRECTORY].sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
 const navLink =
   "flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-foreground/80 transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -68,6 +72,16 @@ export const GUIDE_PAGES = [
     href: "/alternative-sunday",
     label: "Alternative à Sunday",
     text: `Ce que ${BRAND_NAME} fait pour commander et encaisser, et les questions à poser à chaque outil.`,
+  },
+  {
+    href: "/blog",
+    label: "Blog",
+    text: "Paiement, QR code, attente, allergènes et pourboire : des guides pour la salle.",
+  },
+  {
+    href: "/villes",
+    label: "Villes",
+    text: "La commande à table dans les grandes villes de France, avec le même logiciel.",
   },
 ] as const;
 
@@ -157,10 +171,20 @@ export function MarketingFooter() {
               </Link>
             ))}
           </nav>
-          <nav aria-label="Autour de Rennes" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
-            {CITY_PAGES.map((page) => (
-              <Link key={page.href} href={page.href} className="hover:text-brand">
-                {page.label}
+          <nav aria-label="Blog" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+            {BLOG_POSTS.map((post) => (
+              <Link key={post.href} href={post.href} className="hover:text-brand">
+                {post.title}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label="Villes" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+            <Link href="/villes" className="hover:text-brand">
+              Toutes les villes
+            </Link>
+            {CITIES_ALPHA.map((city) => (
+              <Link key={city.href} href={city.href} className="hover:text-brand">
+                {city.name}
               </Link>
             ))}
           </nav>
@@ -256,14 +280,42 @@ function PageLinks({ pages }: { pages: readonly { href: string; label: string; t
 export function RelatedPages({ current }: { current: string }) {
   const guides = GUIDE_PAGES.filter((page) => page.href !== current);
   const cities = CITY_PAGES.filter((page) => page.href !== current);
+  const articles = BLOG_POSTS.filter((post) => post.href !== current);
+  const france = CITIES_ALPHA.filter((city) => city.href !== current);
   return (
     <nav aria-label="Pages liées" className="rounded-3xl bg-surface p-6">
       <h2 className="text-lg font-extrabold tracking-tight">À lire aussi</h2>
       <PageLinks pages={guides} />
+      {articles.length > 0 && (
+        <>
+          <h3 className="mt-8 text-base font-extrabold tracking-tight">Blog</h3>
+          <ul className="mt-4 space-y-3">
+            {articles.map((post) => (
+              <li key={post.href}>
+                <Link href={post.href} className="font-semibold text-brand hover:underline">
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {cities.length > 0 && (
         <>
           <h3 className="mt-8 text-base font-extrabold tracking-tight">Autour de Rennes</h3>
           <PageLinks pages={cities} />
+        </>
+      )}
+      {france.length > 0 && (
+        <>
+          <h3 className="mt-8 text-base font-extrabold tracking-tight">Villes</h3>
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
+            {france.map((city) => (
+              <Link key={city.href} href={city.href} className="text-brand hover:underline">
+                {city.name}
+              </Link>
+            ))}
+          </p>
         </>
       )}
     </nav>
