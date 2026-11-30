@@ -187,6 +187,107 @@ async function ensureCustomer(restaurant: Restaurant, email: string | null): Pro
   return customerId;
 }
 
+const VAT_TAX_APP = "wegoodkim";
+const VAT_TAX_PERCENTAGE = 20;
+
+/**
+ * Champs d'un Tax Rate lu ou créé pour la TVA française, hors taxe.
+ * `percentage` est un nombre (20 pour 20 %), pas des centièmes.
+ */
+type VatTaxRateRecord = Pick<Stripe.TaxRate, "id" | "active" | "inclusive" | "percentage" | "metadata">;
+
+type VatTaxRateClient = {
+  list: (params: Stripe.TaxRateListParams) => Promise<{ data: VatTaxRateRecord[]; has_more: boolean }>;
+  create: (params: Stripe.TaxRateCreateParams) => Promise<{ id: string }>;
+};
+
+let cachedVatTaxRateId: string | null = null;
+let pendingVatTaxRate: Promise<string> | null = null;
+
+/** Oublie l'identifiant mis en cache. Utile aux tests. */
+export function clearVatTaxRateCache(): void {
+  cachedVatTaxRateId = null;
+  pendingVatTaxRate = null;
+}
+
+function isPlatformVatRate(rate: VatTaxRateRecord): boolean {
+  return (
+    rate.active &&
+    rate.inclusive === false &&
+    rate.percentage === VAT_TAX_PERCENTAGE &&
+    rate.metadata?.app === VAT_TAX_APP
+  );
+}
+
+function stripeTaxRates(): VatTaxRateClient {
+  const taxRates = getStripe().taxRates;
+  return {
+    async list(params) {
+      const page = await taxRates.list(params);
+      return { data: page.data, has_more: page.has_more };
+    },
+    async create(params) {
+      const created = await taxRates.create(params);
+      return { id: created.id };
+    },
+  };
+}
+
+async function findOrCreateVatTaxRate(taxRates: VatTaxRateClient): Promise<string> {
+  let startingAfter: string | undefined;
+  for (;;) {
+    const page = await taxRates.list({
+      active: true,
+      inclusive: false,
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    const match = page.data.find((rate) => isPlatformVatRate(rate));
+    if (match) return match.id;
+    const last = page.data.at(-1);
+    if (!page.has_more || !last) break;
+    startingAfter = last.id;
+  }
+
+  const created = await taxRates.create({
+    display_name: "TVA",
+    percentage: VAT_TAX_PERCENTAGE,
+    inclusive: false,
+    country: "FR",
+    jurisdiction: "FR",
+    tax_type: "vat",
+    metadata: { app: VAT_TAX_APP },
+  });
+  return created.id;
+}
+
+/**
+ * Identifiant du Tax Rate TVA 20 % exclusive.
+ * `STRIPE_TAX_RATE_ID` prime. Sinon, un taux actif déjà marqué
+ * `metadata.app = wegoodkim` est réutilisé, ou créé une fois puis gardé
+ * en mémoire pour les prochains Checkout de ce processus.
+ */
+export async function getVatTaxRateId(taxRates?: VatTaxRateClient): Promise<string> {
+  const configured = process.env.STRIPE_TAX_RATE_ID?.trim();
+  if (configured) return configured;
+  if (cachedVatTaxRateId) return cachedVatTaxRateId;
+  if (pendingVatTaxRate) return pendingVatTaxRate;
+
+  const load = findOrCreateVatTaxRate(taxRates ?? stripeTaxRates());
+  pendingVatTaxRate = load.then(
+    (id) => {
+      cachedVatTaxRateId = id;
+      pendingVatTaxRate = null;
+      return id;
+    },
+    (error: unknown) => {
+      pendingVatTaxRate = null;
+      throw error;
+    },
+  );
+  return pendingVatTaxRate;
+}
+
 /** Ouvre Stripe Checkout (abonnement) sur le compte plateforme. */
 export async function openSubscriptionCheckout(
   restaurant: Restaurant,
@@ -229,7 +330,15 @@ export async function openSubscriptionCheckout(
   );
 
   const page = subscriptionPage(baseUrl, restaurant.slug);
-  const key = idempotencyKey(`billing-checkout-${restaurant.id}`);
+  // Le préfixe change avec les paramètres : Stripe refuse une clé d'idempotence
+  // réutilisée si le corps n'est plus le même (ici, l'ajout de la TVA).
+  const key = idempotencyKey(`billing-checkout-tva-${restaurant.id}`);
+  // TVA 20 % en sus du Price (2 900 centimes HT), pour ce nouvel abonnement
+  // seulement. `default_tax_rates` est copié sur l'abonnement : chaque facture
+  // suivante le reprend. Un `tax_rates` sur la ligne l'emporterait et
+  // empêcherait ce défaut de s'appliquer. Les abonnements déjà ouverts
+  // ne sont pas mis à jour.
+  const taxRateId = await getVatTaxRateId();
   const session = await getStripe().checkout.sessions.create(
     {
       mode: "subscription",
@@ -245,10 +354,9 @@ export async function openSubscriptionCheckout(
       subscription_data: {
         metadata: { restaurant_id: restaurant.id },
         description: `Abonnement ${PAID_PLAN.label} : ${restaurant.name}`,
+        default_tax_rates: [taxRateId],
         ...(trialEnd ? { trial_end: trialEnd } : {}),
       },
-      // La TVA n'est pas calculée : automatic_tax resterait à zéro tant qu'aucun
-      // enregistrement fiscal n'est actif, sans signaler d'erreur.
       integration_identifier: integrationIdentifier(key),
       success_url: `${page}?abonnement=ok&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${page}?abonnement=annule`,

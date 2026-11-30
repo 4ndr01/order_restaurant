@@ -12,7 +12,8 @@
  *
  * `priceCents` reste le montant hors taxe (2 900 centimes, soit 29 €).
  * Les pages, emails et métadonnées annoncent « 29 € HT/mois, soit 34,80 € TTC »
- * (TVA 20 %). Ce module ne change pas le Price Stripe ni ce que Checkout prélève.
+ * (TVA 20 %). Ce module ne change pas le Price Stripe. La TVA des nouveaux
+ * abonnements est ajoutée au Checkout, dans `src/lib/billing.ts`.
  *
  * L'exigence d'abonnement est activée par défaut. `BILLING_ENFORCED=false`
  * (ou `0`, `off`, `non`) la coupe. `isBillingEnforced()` dans
