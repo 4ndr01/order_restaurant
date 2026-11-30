@@ -4,20 +4,24 @@ import MenuViewBeacon from "@/components/MenuViewBeacon";
 import OrderBoard from "@/components/OrderBoard";
 import OrdersUnavailable from "@/components/OrdersUnavailable";
 import { orderingRefusal } from "@/lib/access";
-import { demoMenuNotice } from "@/lib/demo";
 import { loadGuestRestaurant } from "@/lib/demo-seed";
+import { guestMenuLocale } from "@/lib/guest-locale";
 import { getPublicMenu } from "@/lib/repo";
-import { serviceRefusal } from "@/lib/service-hours";
+import { describeServiceClosure } from "@/lib/service-hours";
 import { isStripeConfigured } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
 export default async function TablePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; id: string }>;
+  searchParams: Promise<{ lang?: string | string[] }>;
 }) {
   const { slug, id } = await params;
+  const query = await searchParams;
+  const locale = await guestMenuLocale(query.lang);
   const restaurant = await loadGuestRestaurant(slug);
   if (!restaurant) {
     notFound();
@@ -43,8 +47,9 @@ export default async function TablePage({
         menu={menu}
         onlinePayment={!restaurant.isDemo && restaurant.onlinePayment && isStripeConfigured()}
         tipsEnabled={restaurant.tipsEnabled}
-        closedMessage={restaurant.isDemo ? null : serviceRefusal(restaurant)}
-        demoNotice={restaurant.isDemo ? demoMenuNotice() : null}
+        closure={restaurant.isDemo ? { kind: "open" } : describeServiceClosure(restaurant)}
+        isDemo={restaurant.isDemo}
+        locale={locale}
       />
     </>
   );

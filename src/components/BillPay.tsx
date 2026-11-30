@@ -14,6 +14,7 @@ import {
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
 import { LIVE_POLL_MS } from "@/lib/live-poll";
+import { MENU_COPY, displayBillError, fill, type MenuCopy, type MenuLocale } from "@/lib/menu-locale";
 
 type BillResponse = PublicBill & { otherOpenOrders: number };
 
@@ -32,11 +33,14 @@ export default function BillPay({
   restaurantSlug,
   scope,
   returningFromPayment,
+  locale = "fr",
 }: {
   restaurantSlug: string;
   scope: { orderId: string } | { tableId: string };
   returningFromPayment?: boolean;
+  locale?: MenuLocale;
 }) {
+  const copy = MENU_COPY[locale];
   const [bill, setBill] = useState<BillResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("full");
@@ -112,20 +116,22 @@ export default function BillPay({
     return <p className="mt-6 text-sm text-red-600">{error}</p>;
   }
   if (!bill) {
-    return <p className="mt-6 text-muted">Chargement de l&apos;addition…</p>;
+    return <p className="mt-6 text-muted">{copy.loadingBill}</p>;
   }
 
   if (bill.settled) {
     return (
       <section className="card-float mt-8 rounded-3xl bg-surface p-5">
         <p className="text-lg font-extrabold tracking-tight">
-          {bill.tableId ? "Cette table est réglée" : "Cette commande est réglée"}
+          {bill.tableId ? copy.tableSettled : copy.orderSettled}
         </p>
         <p className="mt-2 text-sm text-muted">
-          {money(bill.paidCents)} encaissés
-          {bill.tipCents > 0 ? `, dont ${money(bill.tipCents)} de pourboire` : ""}.
+          {bill.tipCents > 0
+            ? fill(copy.collectedWithTip, { amount: money(bill.paidCents), tip: money(bill.tipCents) })
+            : fill(copy.collected, { amount: money(bill.paidCents) })}
+          .
         </p>
-        <PaidLines bill={bill} />
+        <PaidLines bill={bill} copy={copy} />
       </section>
     );
   }
@@ -165,7 +171,7 @@ export default function BillPay({
         window.location.assign(result.checkoutUrl);
         return;
       }
-      setPayError("Le paiement n'est plus ouvert. Actualisez la page.");
+      setPayError(copy.paymentClosed);
     } catch (cause) {
       setPayError((cause as Error).message);
     }
@@ -219,21 +225,23 @@ export default function BillPay({
     <section className="mt-8">
       {returningFromPayment && (
         <p className="mb-4 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">
-          Confirmation du paiement… le reste à payer se met à jour dans quelques secondes.
+          {copy.paymentConfirming}
         </p>
       )}
 
       <div className="card-float rounded-3xl bg-surface p-5">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-sm text-muted">Reste à payer</p>
+            <p className="text-sm text-muted">{copy.remainingToPay}</p>
             <p className="text-3xl font-extrabold tracking-tight text-brand">{money(bill.remainingCents)}</p>
           </div>
           {bill.pendingCents > 0 && (
-            <p className="text-right text-sm text-muted">{money(bill.pendingCents)} en cours de paiement</p>
+            <p className="text-right text-sm text-muted">
+              {fill(copy.paymentPendingAmount, { amount: money(bill.pendingCents) })}
+            </p>
           )}
         </div>
-        <OrderLines bill={bill} mode={mode} picked={picked} onPick={(key, quantity) => {
+        <OrderLines bill={bill} mode={mode} picked={picked} copy={copy} onPick={(key, quantity) => {
           clientToken.current = null;
           setPicked((current) => ({ ...current, [key]: quantity }));
         }} />
@@ -246,16 +254,16 @@ export default function BillPay({
           disabled={paying}
           className="card-float mt-4 min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white disabled:opacity-50"
         >
-          {paying ? "Ouverture du paiement…" : "Reprendre le paiement"}
+          {paying ? copy.openingPayment : copy.resumePayment}
         </button>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Comment payer">
+          <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label={copy.howToPay}>
             {(
               [
-                ["full", "Tout"],
-                ["items", "Articles"],
-                ["equal", "Parts égales"],
+                ["full", copy.payAll],
+                ["items", copy.payItems],
+                ["equal", copy.payEqual],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -274,11 +282,11 @@ export default function BillPay({
 
           {mode === "equal" && partLimit >= 2 && (
             <div className="mt-4 flex items-center justify-between rounded-3xl bg-surface px-4 py-3">
-              <p className="text-sm">Diviser le reste en {Math.min(parts, partLimit)} parts, j&apos;en paie une</p>
+              <p className="text-sm">{fill(copy.splitRest, { parts: Math.min(parts, partLimit) })}</p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label="Moins de parts"
+                  aria-label={copy.fewerParts}
                   onClick={() => {
                     clientToken.current = null;
                     setParts((current) => Math.max(2, current - 1));
@@ -289,7 +297,7 @@ export default function BillPay({
                 </button>
                 <button
                   type="button"
-                  aria-label="Plus de parts"
+                  aria-label={copy.moreParts}
                   disabled={parts >= Math.min(partLimit, MAX_EQUAL_PARTS)}
                   onClick={() => {
                     clientToken.current = null;
@@ -305,7 +313,7 @@ export default function BillPay({
 
           {bill.tipsEnabled && (
             <fieldset className="mt-4">
-              <legend className="text-sm font-semibold">Pourboire</legend>
+              <legend className="text-sm font-semibold">{copy.tipLabel}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {TIP_PERCENTS.map((percent) => (
                   <button
@@ -320,7 +328,7 @@ export default function BillPay({
                       tipChoice === percent ? "bg-brand text-white" : "bg-surface"
                     }`}
                   >
-                    {percent === 0 ? "Sans" : `${percent} %`}
+                    {percent === 0 ? copy.noTip : `${percent} %`}
                   </button>
                 ))}
                 <button
@@ -334,12 +342,12 @@ export default function BillPay({
                     tipChoice === "custom" ? "bg-brand text-white" : "bg-surface"
                   }`}
                 >
-                  Montant libre
+                  {copy.customTip}
                 </button>
               </div>
               {tipChoice === "custom" && (
                 <label className="mt-3 block text-sm">
-                  <span className="text-muted">Montant en euros</span>
+                  <span className="text-muted">{copy.amountEuros}</span>
                   <input
                     inputMode="decimal"
                     value={customTip}
@@ -362,33 +370,33 @@ export default function BillPay({
             className="card-float mt-4 min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white disabled:opacity-50"
           >
             {paying
-              ? "Ouverture du paiement…"
+              ? copy.openingPayment
               : foodCents > 0
-                ? `Payer · ${money(foodCents + tipCents)}`
-                : "Plus rien à payer pour l'instant"}
+                ? `${copy.pay} · ${money(foodCents + tipCents)}`
+                : copy.nothingLeftToPay}
           </button>
           {bill.tipsEnabled && tipCents > 0 && foodCents > 0 && (
             <p className="mt-2 text-center text-xs text-muted">
-              Dont {money(foodCents)} pour l&apos;addition et {money(tipCents)} de pourboire
+              {fill(copy.tipBreakdown, { food: money(foodCents), tip: money(tipCents) })}
             </p>
           )}
           {"error" in tip && tipChoice === "custom" && (
-            <p className="mt-2 text-sm text-red-600">{tip.error}</p>
+            <p className="mt-2 text-sm text-red-600">{displayBillError(tip.error, locale)}</p>
           )}
           {share && "error" in share && mode === "equal" && (
-            <p className="mt-2 text-sm text-red-600">{share.error}</p>
+            <p className="mt-2 text-sm text-red-600">{displayBillError(share.error, locale)}</p>
           )}
         </>
       )}
 
-      {payError && <p className="mt-3 text-sm text-red-600">{payError}</p>}
+      {payError && <p className="mt-3 text-sm text-red-600">{displayBillError(payError, locale)}</p>}
 
       {"orderId" in scope && bill.tableId && bill.otherOpenOrders > 0 && (
         <Link
           href={`/r/${restaurantSlug}/table/${bill.tableId}/addition`}
           className="mt-4 inline-block font-semibold text-brand underline"
         >
-          Payer avec le reste de la table
+          {copy.payWithTable}
         </Link>
       )}
     </section>
@@ -428,11 +436,13 @@ function OrderLines({
   bill,
   mode,
   picked,
+  copy,
   onPick,
 }: {
   bill: PublicBill;
   mode: Mode;
   picked: Record<string, number>;
+  copy: MenuCopy;
   onPick: (key: string, quantity: number) => void;
 }) {
   const open = bill.orders.filter((order) => order.paymentStatus === "en_attente");
@@ -441,8 +451,8 @@ function OrderLines({
       {open.map((order) => (
         <li key={order.id}>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
-            Commande n° {order.reference}
-            {order.paidCents > 0 ? ` · ${money(order.paidCents)} déjà payés` : ""}
+            {fill(copy.orderRef, { reference: order.reference })}
+            {order.paidCents > 0 ? ` · ${fill(copy.alreadyPaidOnOrder, { amount: money(order.paidCents) })}` : ""}
           </p>
           <ul className="mt-1 space-y-2">
             {order.lines.map((line) => {
@@ -457,14 +467,16 @@ function OrderLines({
                     </span>
                     {line.detail && <span className="block text-sm text-muted">{line.detail}</span>}
                     {line.remainingCents < line.unitPriceCents * line.quantity && (
-                      <span className="block text-sm text-muted">Reste {money(line.remainingCents)}</span>
+                      <span className="block text-sm text-muted">
+                        {fill(copy.lineRemaining, { amount: money(line.remainingCents) })}
+                      </span>
                     )}
                   </span>
                   {mode === "items" && line.selectableQuantity > 0 ? (
                     <span className="flex items-center gap-2">
                       <button
                         type="button"
-                        aria-label={`Retirer un ${line.name}`}
+                        aria-label={fill(copy.removeNamed, { name: line.name })}
                         onClick={() => onPick(key, Math.max(0, quantity - 1))}
                         className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand"
                       >
@@ -473,7 +485,7 @@ function OrderLines({
                       <span className="w-4 text-center text-sm font-semibold">{quantity}</span>
                       <button
                         type="button"
-                        aria-label={`Ajouter un ${line.name}`}
+                        aria-label={fill(copy.addNamed, { name: line.name })}
                         disabled={quantity >= line.selectableQuantity}
                         onClick={() => onPick(key, quantity + 1)}
                         className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand disabled:opacity-40"
@@ -494,15 +506,20 @@ function OrderLines({
   );
 }
 
-function PaidLines({ bill }: { bill: PublicBill }) {
+function PaidLines({ bill, copy }: { bill: PublicBill; copy: MenuCopy }) {
   const paid = bill.orders.filter((order) => order.paymentStatus === "paye");
   if (paid.length === 0) return null;
   return (
     <ul className="mt-4 space-y-2 text-sm text-muted">
       {paid.map((order) => (
         <li key={order.id}>
-          Commande n° {order.reference} · {money(order.totalCents)}
-          {order.tipCents > 0 ? ` + ${money(order.tipCents)} de pourboire` : ""}
+          {order.tipCents > 0
+            ? fill(copy.paidWithTip, {
+                reference: order.reference,
+                total: money(order.totalCents),
+                tip: money(order.tipCents),
+              })
+            : fill(copy.paidWithoutTip, { reference: order.reference, total: money(order.totalCents) })}
         </li>
       ))}
     </ul>

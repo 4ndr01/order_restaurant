@@ -6,6 +6,7 @@ import BillPay from "@/components/BillPay";
 import { api } from "@/lib/client";
 import { formatPrice, formatTime } from "@/lib/format";
 import { LIVE_POLL_MS, orderNeedsLiveUpdates } from "@/lib/live-poll";
+import { MENU_COPY, fill, type MenuLocale } from "@/lib/menu-locale";
 import { optionsLabel } from "@/lib/menu-options";
 import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
 
@@ -23,12 +24,15 @@ export default function OrderTracker({
   restaurantSlug,
   orderId,
   returningFromPayment,
+  locale = "fr",
 }: {
   restaurantSlug: string;
   orderId: string;
   /** Le client revient de la page de paiement Stripe après avoir payé. */
   returningFromPayment: boolean;
+  locale?: MenuLocale;
 }) {
+  const copy = MENU_COPY[locale];
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,23 +115,15 @@ export default function OrderTracker({
   if (order.paymentStatus === "en_attente" || order.paymentStatus === "expire") {
     const expired = order.paymentStatus === "expire";
     return (
-      <main className="mx-auto w-full max-w-lg px-5 py-10">
+      <main lang={locale} className="mx-auto w-full max-w-lg px-5 py-10">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-          Commande n° {order.reference} · {formatPrice(order.total)}
+          {fill(copy.orderTotalLine, { reference: order.reference, total: formatPrice(order.total) })}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
-          {expired
-            ? "Paiement non effectué"
-            : returningFromPayment
-              ? "Confirmation du paiement…"
-              : "Paiement en attente"}
+          {expired ? copy.paymentNotDone : returningFromPayment ? copy.paymentConfirmTitle : copy.paymentWaiting}
         </h1>
         <p className="mt-2 text-muted">
-          {expired
-            ? "Cette commande n'a pas été payée, elle n'a donc pas été envoyée en cuisine."
-            : returningFromPayment
-              ? "Encore quelques secondes : votre commande part en cuisine dès que le paiement est confirmé."
-              : "Votre commande partira en cuisine dès que le paiement sera effectué."}
+          {expired ? copy.paymentNotSent : returningFromPayment ? copy.paymentSendingSoon : copy.paymentWillSend}
         </p>
 
         {!expired && (
@@ -135,6 +131,7 @@ export default function OrderTracker({
             restaurantSlug={restaurantSlug}
             scope={{ orderId }}
             returningFromPayment={returningFromPayment}
+            locale={locale}
           />
         )}
 
@@ -142,7 +139,7 @@ export default function OrderTracker({
           href={menuHref}
           className="mt-4 inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
         >
-          {expired ? "Recommencer ma commande" : "Modifier ma commande"}
+          {expired ? copy.restartOrder : copy.editOrder}
         </Link>
       </main>
     );
@@ -216,12 +213,12 @@ export default function OrderTracker({
           </p>
         )}
         <div className="mt-4 flex justify-between rounded-2xl bg-brand-soft px-3.5 py-3 font-bold text-brand">
-          <span>{order.paymentStatus === "paye" ? "Payé en ligne" : "Total"}</span>
+          <span>{order.paymentStatus === "paye" ? copy.paidOnline : copy.total}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
         {order.tip > 0 && (
           <div className="mt-2 flex justify-between px-1 text-sm text-muted">
-            <span>Pourboire</span>
+            <span>{copy.tipLabel}</span>
             <span>{formatPrice(order.tip)}</span>
           </div>
         )}
@@ -232,14 +229,14 @@ export default function OrderTracker({
           href={menuHref}
           className="inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
         >
-          Commander autre chose
+          {copy.orderSomethingElse}
         </Link>
         {order.tableId && order.paymentStatus === "paye" && (
           <Link
             href={`/r/${restaurantSlug}/table/${order.tableId}/addition`}
             className="inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
           >
-            Addition de la table
+            {copy.tableBill}
           </Link>
         )}
       </div>

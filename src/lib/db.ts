@@ -177,6 +177,12 @@ async function migrate(): Promise<void> {
       created_at timestamptz NOT NULL DEFAULT now()
     )
   `;
+  // Vérification d'email. NULL = pas encore confirmée. Le remplissage des
+  // comptes déjà présents est plus bas, une seule fois.
+  await sql`
+    ALTER TABLE restaurant_owners
+      ADD COLUMN IF NOT EXISTS email_verified_at timestamptz
+  `;
   // On stocke l'empreinte du jeton, jamais le jeton lui-même : une fuite de
   // la base ne permettrait donc pas de réinitialiser les mots de passe.
   await sql`
@@ -195,6 +201,11 @@ async function migrate(): Promise<void> {
       name text NOT NULL,
       position integer NOT NULL
     )
+  `;
+  // Noms traduits (en, es, de). Le français reste dans name.
+  await sql`
+    ALTER TABLE categories
+      ADD COLUMN IF NOT EXISTS translations jsonb NOT NULL DEFAULT '{}'
   `;
   await sql`
     CREATE TABLE IF NOT EXISTS menu_items (
@@ -221,6 +232,12 @@ async function migrate(): Promise<void> {
   // Groupes d'options du plat (cuisson, suppléments…), voir src/lib/menu-options.ts.
   await sql`
     ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS option_groups jsonb NOT NULL DEFAULT '[]'
+  `;
+  // Nom et description traduits (en, es, de). Le français reste dans les
+  // colonnes name et description. Voir migrations/20261130_menu_translations.sql.
+  await sql`
+    ALTER TABLE menu_items
+      ADD COLUMN IF NOT EXISTS translations jsonb NOT NULL DEFAULT '{}'
   `;
   await sql`
     CREATE TABLE IF NOT EXISTS menu_item_photos (
@@ -361,6 +378,46 @@ async function migrate(): Promise<void> {
       status text NOT NULL,
       received_at timestamptz NOT NULL DEFAULT now()
     )
+  `;
+  // Lien de confirmation d'email. Seule l'empreinte du jeton est stockée.
+  await sql`
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      token_hash text PRIMARY KEY,
+      owner_id text NOT NULL REFERENCES restaurant_owners(id) ON DELETE CASCADE,
+      expires_at timestamptz NOT NULL,
+      used_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS email_verifications_owner_idx ON email_verifications (owner_id)
+  `;
+  await verifyExistingOwners();
+}
+
+/**
+ * Les comptes déjà en base au premier démarrage de cette version sont
+ * vérifiés. Le passage est enregistré : un compte créé ensuite, encore
+ * sans confirmation, n'est pas marqué vérifié au redémarrage suivant.
+ */
+async function verifyExistingOwners(): Promise<void> {
+  await sql`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id text PRIMARY KEY,
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    WITH inserted AS (
+      INSERT INTO schema_migrations (id)
+      VALUES ('2026-11-30-verify-existing-owners')
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id
+    )
+    UPDATE restaurant_owners
+    SET email_verified_at = created_at
+    WHERE email_verified_at IS NULL
+      AND EXISTS (SELECT 1 FROM inserted)
   `;
 }
 

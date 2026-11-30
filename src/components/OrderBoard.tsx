@@ -8,7 +8,21 @@ import { DEMO_TOUR_EVENT, DEMO_TOUR_STEPS, readTourState } from "@/lib/demo-tour
 import { allergenLabels } from "@/lib/allergens";
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
+import {
+  MENU_COPY,
+  MENU_LOCALES,
+  demoNoticeText,
+  displayOptionError,
+  fill,
+  formatClosure,
+  localizedCategory,
+  localizedDish,
+  menuLangCookie,
+  type MenuCopy,
+  type MenuLocale,
+} from "@/lib/menu-locale";
 import { optionsLabel, resolveOptions, type ChosenOption } from "@/lib/menu-options";
+import type { ServiceClosure } from "@/lib/service-hours";
 import type { Category, MenuItem, Order, RestaurantTable } from "@/lib/types";
 
 /** Une ligne par plat et par combinaison d'options : burger saignant ≠ burger à point. */
@@ -32,8 +46,9 @@ export default function OrderBoard({
   menu,
   onlinePayment,
   tipsEnabled = false,
-  closedMessage = null,
-  demoNotice = null,
+  closure,
+  isDemo = false,
+  locale: initialLocale,
 }: {
   restaurantSlug: string;
   restaurantName: string;
@@ -44,10 +59,12 @@ export default function OrderBoard({
   /** Pourboire proposé à l'étape de paiement. */
   tipsEnabled?: boolean;
   /** Restaurant fermé (à la main ou hors horaires) : la carte reste consultable. */
-  closedMessage?: string | null;
-  /** Bandeau de la démonstration. Présent : paiement au comptoir, pas d'email. */
-  demoNotice?: string | null;
+  closure: ServiceClosure;
+  /** Démonstration : paiement au comptoir, pas d'email, tutoriel. */
+  isDemo?: boolean;
+  locale: MenuLocale;
 }) {
+  const [locale, setLocale] = useState<MenuLocale>(initialLocale);
   const [cart, setCart] = useState<Cart>({});
   const [note, setNote] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -121,7 +138,27 @@ export default function OrderBoard({
     return result;
   }, [cart, itemsById]);
 
+  const copy = MENU_COPY[locale];
+  const closedMessage = closure.kind === "open" ? null : formatClosure(closure, locale);
   const canOrder = !closedMessage;
+  const demoNotice = isDemo ? demoNoticeText(locale) : null;
+
+  function selectLocale(next: MenuLocale) {
+    setLocale(next);
+  }
+
+  useEffect(() => {
+    document.cookie = menuLangCookie(locale, window.location.protocol === "https:");
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("lang") !== locale) {
+      url.searchParams.set("lang", locale);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [locale]);
+
+  function dishText(item: MenuItem) {
+    return localizedDish(item, locale);
+  }
   const count = canOrder ? lines.reduce((sum, line) => sum + line.quantity, 0) : 0;
   const total = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
   const countByItem = (itemId: string) =>
@@ -129,7 +166,6 @@ export default function OrderBoard({
 
   const knownTable = menu.tables.find((table) => table.id === tableId) ?? null;
   const tableUnknown = Boolean(tableId) && !knownTable;
-  const tableLabel = knownTable?.name ?? "À emporter";
 
   async function submitOrder() {
     setSending(true);
@@ -140,7 +176,7 @@ export default function OrderBoard({
         body: JSON.stringify({
           tableId: selectedTable,
           note,
-          customerEmail: onlinePayment || demoNotice ? "" : customerEmail,
+          customerEmail: onlinePayment || isDemo ? "" : customerEmail,
           lines: lines.map((line) => ({
             menuItemId: line.item.id,
             quantity: line.quantity,
@@ -163,15 +199,15 @@ export default function OrderBoard({
   }
 
   const categories = menu.categories;
-  const addAnchorId = demoNotice
+  const addAnchorId = isDemo
     ? (menu.items.find((item) => item.optionGroups.length === 0)?.id ?? null)
     : null;
-  const optionsAnchorId = demoNotice
+  const optionsAnchorId = isDemo
     ? (menu.items.find((item) => item.optionGroups.length > 0)?.id ?? null)
     : null;
 
   useEffect(() => {
-    if (!demoNotice) return;
+    if (!isDemo) return;
     function openCartForTour() {
       let storage: Storage | null = null;
       try {
@@ -187,31 +223,50 @@ export default function OrderBoard({
     openCartForTour();
     window.addEventListener(DEMO_TOUR_EVENT, openCartForTour);
     return () => window.removeEventListener(DEMO_TOUR_EVENT, openCartForTour);
-  }, [demoNotice]);
+  }, [isDemo]);
 
   return (
-    <div className={`flex min-h-full flex-col ${count > 0 ? "pb-32" : "pb-10"}`}>
+    <div lang={locale} className={`flex min-h-full flex-col ${count > 0 ? "pb-32" : "pb-10"}`}>
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-5 pt-5">
-          <div data-tour={demoNotice ? "menu" : undefined}>
+          <div data-tour={isDemo ? "menu" : undefined}>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">
-              {demoNotice ? "Démonstration" : "Commande en ligne"}
+              {isDemo ? copy.demonstration : copy.onlineOrder}
             </p>
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight">{restaurantName}</h1>
           </div>
           <span className="flex shrink-0 flex-col items-end gap-2">
             <span className="card-float-sm rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">
-              {tableLabel}
+              {knownTable?.name ?? copy.takeaway}
             </span>
             {onlinePayment && knownTable && (
               <Link
                 href={`/r/${restaurantSlug}/table/${knownTable.id}/addition`}
-                className="text-sm font-semibold text-brand underline"
+                className="min-h-11 text-sm font-semibold text-brand underline"
               >
-                Addition
+                {copy.billLink}
               </Link>
             )}
           </span>
+        </div>
+        <div
+          className="mx-auto flex w-full max-w-2xl gap-1 overflow-x-auto px-5"
+          role="group"
+          aria-label={copy.language}
+        >
+          {MENU_LOCALES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={code === locale}
+              onClick={() => selectLocale(code)}
+              className={`min-h-11 min-w-11 rounded-full px-2 text-xs font-bold uppercase ${
+                code === locale ? "bg-brand text-white" : "bg-surface text-foreground/70"
+              }`}
+            >
+              {code}
+            </button>
+          ))}
         </div>
         <nav className="no-scrollbar mx-auto flex w-full max-w-2xl gap-2 overflow-x-auto px-5 py-4">
           {categories.map((category) => (
@@ -220,7 +275,7 @@ export default function OrderBoard({
               href={`#cat-${category.id}`}
               className="flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 text-sm font-medium text-foreground/80 transition hover:bg-brand-soft hover:text-brand"
             >
-              {category.name}
+              {localizedCategory(category, locale)}
             </a>
           ))}
         </nav>
@@ -232,32 +287,33 @@ export default function OrderBoard({
             <p>
               {demoNotice}{" "}
               <Link href={`/r/${restaurantSlug}/cuisine`} className="font-semibold underline">
-                Voir la cuisine
+                {copy.seeKitchen}
               </Link>
             </p>
-            <RestartDemoTour page="menu" slug={restaurantSlug} />
+            <RestartDemoTour page="menu" slug={restaurantSlug} locale={locale} />
           </div>
         )}
 
         {closedMessage && (
           <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
-            {closedMessage} Vous pouvez consulter la carte en attendant.
+            {closedMessage} {copy.closedBrowse}
           </p>
         )}
 
         {tableUnknown && (
           <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Cette table n&apos;existe plus. Choisissez votre table dans le panier avant de valider.
+            {copy.tableMissing}
           </p>
         )}
 
         {categories.map((category) => (
           <section key={category.id} id={`cat-${category.id}`} className="scroll-mt-36 pt-8">
-            <h2 className="text-lg font-extrabold tracking-tight">{category.name}</h2>
+            <h2 className="text-lg font-extrabold tracking-tight">{localizedCategory(category, locale)}</h2>
             <ul className="mt-3 space-y-3">
               {menu.items
                 .filter((item) => item.categoryId === category.id)
                 .map((item) => {
+                  const text = dishText(item);
                   const hasOptions = item.optionGroups.length > 0;
                   const quantity = hasOptions
                     ? countByItem(item.id)
@@ -272,14 +328,14 @@ export default function OrderBoard({
                         <button
                           type="button"
                           onClick={() => setZoomed(item)}
-                          aria-label={`Voir la photo : ${item.name}`}
+                          aria-label={fill(copy.seePhoto, { name: text.name })}
                           className="shrink-0 overflow-hidden rounded-2xl"
                         >
                           {/* Image déjà compressée par le serveur. */}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={item.photoUrl}
-                            alt={item.name}
+                            alt={text.name}
                             width={88}
                             height={88}
                             loading="lazy"
@@ -289,11 +345,11 @@ export default function OrderBoard({
                         </button>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{item.name}</p>
-                        {item.description && (
-                          <p className="mt-1 text-sm text-muted">{item.description}</p>
+                        <p className="font-semibold">{text.name}</p>
+                        {text.description && (
+                          <p className="mt-1 text-sm text-muted">{text.description}</p>
                         )}
-                        <AllergenLine codes={item.allergens} />
+                        <AllergenLine codes={item.allergens} locale={locale} />
                         {/* Prix et bouton sur la même ligne : le texte garde toute la
                             largeur, même à côté d'une photo. */}
                         <div
@@ -309,11 +365,12 @@ export default function OrderBoard({
                               onClick={() => requestAdd(item)}
                               className="card-float-sm min-h-11 shrink-0 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-strong"
                             >
-                              {hasOptions && quantity > 0 ? `Ajouter · ${quantity}` : "Ajouter"}
+                              {hasOptions && quantity > 0 ? fill(copy.addCount, { count: quantity }) : copy.add}
                             </button>
                           ) : (
                             <QuantityStepper
                               quantity={quantity}
+                              copy={copy}
                               onChange={(next) => setQuantity(cartKey(item.id, []), next)}
                             />
                           )}
@@ -327,14 +384,13 @@ export default function OrderBoard({
         ))}
 
         {categories.length === 0 && (
-          <p className="py-16 text-center text-muted">Le menu est en cours de préparation.</p>
+          <p className="py-16 text-center text-muted">{copy.menuPreparing}</p>
         )}
 
         <footer className="mt-12 flex flex-col items-center gap-4">
           {categories.length > 0 && (
             <p className="max-w-md text-center text-xs text-muted">
-              Les allergènes sont indiqués par le restaurant. En cas d&apos;allergie ou de doute,
-              demandez conseil au personnel avant de commander.
+              {copy.allergenAdvice}
             </p>
           )}
           <LegalLinks showCopyright={false} />
@@ -349,11 +405,11 @@ export default function OrderBoard({
             className="card-float mx-auto flex min-h-14 w-full max-w-2xl items-center justify-between rounded-full bg-brand px-6 text-white transition hover:bg-brand-strong"
           >
             <span className="font-medium">
-              Voir ma commande ·{" "}
+              {copy.seeOrder} ·{" "}
               <span key={count} className="inline-block animate-pop">
                 {count}
               </span>{" "}
-              article{count > 1 ? "s" : ""}
+              {count > 1 ? copy.articles : copy.article}
             </span>
             <span key={total} className="inline-block animate-pop font-semibold">
               {formatPrice(total)}
@@ -366,7 +422,7 @@ export default function OrderBoard({
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
           <button
             type="button"
-            aria-label="Fermer la photo"
+            aria-label={copy.closePhoto}
             onClick={() => setZoomed(null)}
             className="absolute inset-0 animate-fade-in bg-black/60"
           />
@@ -374,20 +430,20 @@ export default function OrderBoard({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={zoomed.photoUrl}
-              alt={zoomed.name}
+              alt={dishText(zoomed).name}
               className="aspect-square w-full bg-brand-soft object-cover"
             />
             <div className="safe-bottom px-5 pt-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-lg font-extrabold tracking-tight">{zoomed.name}</p>
+                <p className="text-lg font-extrabold tracking-tight">{dishText(zoomed).name}</p>
                 <span className="shrink-0 font-semibold text-brand">
                   {formatPrice(zoomed.price)}
                 </span>
               </div>
-              {zoomed.description && (
-                <p className="mt-1 text-sm text-muted">{zoomed.description}</p>
+              {dishText(zoomed).description && (
+                <p className="mt-1 text-sm text-muted">{dishText(zoomed).description}</p>
               )}
-              <AllergenLine codes={zoomed.allergens} />
+              <AllergenLine codes={zoomed.allergens} locale={locale} />
               <div className="mt-4 flex gap-2">
                 {canOrder && (
                   <button
@@ -398,7 +454,7 @@ export default function OrderBoard({
                     }}
                     className="card-float-sm min-h-12 flex-1 rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong"
                   >
-                    Ajouter
+                    {copy.add}
                   </button>
                 )}
                 <button
@@ -406,7 +462,7 @@ export default function OrderBoard({
                   onClick={() => setZoomed(null)}
                   className="min-h-12 rounded-full bg-brand-soft px-5 font-medium text-brand"
                 >
-                  Fermer
+                  {copy.close}
                 </button>
               </div>
             </div>
@@ -417,6 +473,10 @@ export default function OrderBoard({
       {choosing && (
         <OptionsSheet
           item={choosing}
+          name={dishText(choosing).name}
+          description={dishText(choosing).description}
+          copy={copy}
+          locale={locale}
           onClose={() => setChoosing(null)}
           onAdd={(optionIds) => {
             addToCart(choosing.id, optionIds);
@@ -425,25 +485,25 @@ export default function OrderBoard({
         />
       )}
 
-      {demoNotice && <DemoTour page="menu" slug={restaurantSlug} />}
+      {isDemo && <DemoTour page="menu" slug={restaurantSlug} locale={locale} />}
 
       {cartOpen && canOrder && (
         <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center">
           <button
             type="button"
-            aria-label="Fermer la commande"
+            aria-label={copy.closeOrder}
             onClick={() => setCartOpen(false)}
             className="absolute inset-0 animate-fade-in bg-black/40"
           />
           <div className="relative flex max-h-[92dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between px-5 py-4">
-              <h2 className="text-lg font-extrabold tracking-tight">Votre commande</h2>
+              <h2 className="text-lg font-extrabold tracking-tight">{copy.yourOrder}</h2>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
                 className="min-h-11 rounded-full bg-brand-soft px-4 text-sm font-medium text-brand"
               >
-                Fermer
+                {copy.close}
               </button>
             </div>
 
@@ -452,7 +512,7 @@ export default function OrderBoard({
               {lines.map((line) => (
                 <li key={line.key} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{line.item.name}</p>
+                    <p className="truncate font-medium">{dishText(line.item).name}</p>
                     {line.options.length > 0 && (
                       <p className="text-sm text-foreground/70">{optionsLabel(line.options)}</p>
                     )}
@@ -462,6 +522,7 @@ export default function OrderBoard({
                   </div>
                   <QuantityStepper
                     quantity={line.quantity}
+                    copy={copy}
                     onChange={(next) => setQuantity(line.key, next)}
                   />
                 </li>
@@ -469,7 +530,7 @@ export default function OrderBoard({
             </ul>
 
             <div className="mt-5 flex items-center justify-between rounded-2xl bg-brand-soft px-4 py-3.5 text-lg font-extrabold text-brand">
-              <span>Total</span>
+              <span>{copy.total}</span>
               <span key={total} className="inline-block animate-pop">
                 {formatPrice(total)}
               </span>
@@ -477,13 +538,13 @@ export default function OrderBoard({
 
             {(!knownTable || tableUnknown) && (
               <label className="mt-4 block text-sm">
-                <span className="font-medium text-muted">Votre table</span>
+                <span className="font-medium text-muted">{copy.yourTable}</span>
                 <select
                   value={selectedTable ?? ""}
                   onChange={(event) => setSelectedTable(event.target.value || null)}
                   className="mt-1.5 w-full rounded-2xl bg-brand-soft px-3.5 py-2.5"
                 >
-                  <option value="">À emporter / au comptoir</option>
+                  <option value="">{copy.takeawayCounter}</option>
                   {menu.tables.map((table) => (
                     <option key={table.id} value={table.id}>
                       {table.name}
@@ -494,10 +555,10 @@ export default function OrderBoard({
             )}
 
             {/* En paiement en ligne, Stripe demande l'email et le reçu part à cette adresse. */}
-            {!onlinePayment && !demoNotice && (
+            {!onlinePayment && !isDemo && (
               <label className="mt-4 block text-sm">
                 <span className="font-medium text-muted">
-                  Votre email <span className="font-normal">(facultatif, pour recevoir le reçu)</span>
+                  {copy.yourEmail} <span className="font-normal">{copy.emailHint}</span>
                 </span>
                 <input
                   type="email"
@@ -505,14 +566,14 @@ export default function OrderBoard({
                   onChange={(event) => setCustomerEmail(event.target.value)}
                   maxLength={120}
                   className="mt-1.5 w-full rounded-2xl bg-brand-soft px-3.5 py-2.5"
-                  placeholder="vous@email.fr"
+                  placeholder={copy.emailPlaceholder}
                 />
               </label>
             )}
 
             <label className="mt-4 block text-sm">
               <span className="font-medium text-muted">
-                Précisions pour la cuisine (allergies, cuisson…)
+                {copy.kitchenNote}
               </span>
               <textarea
                 value={note}
@@ -520,7 +581,7 @@ export default function OrderBoard({
                 rows={3}
                 maxLength={300}
                 className="mt-1.5 w-full rounded-2xl bg-brand-soft px-3.5 py-2.5"
-                placeholder="Sans oignons, steak à point…"
+                placeholder={copy.notePlaceholder}
               />
             </label>
 
@@ -530,27 +591,25 @@ export default function OrderBoard({
               {sendError && <p className="mb-3 text-sm text-red-600">{sendError}</p>}
               <button
                 type="button"
-                data-tour={demoNotice ? "valider" : undefined}
+                data-tour={isDemo ? "valider" : undefined}
                 onClick={submitOrder}
                 disabled={sending || lines.length === 0}
                 className="card-float min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
               >
                 {sending
-                  ? "Envoi en cours…"
+                  ? copy.sending
                   : onlinePayment
-                    ? `Continuer · ${formatPrice(total)}`
-                    : `Envoyer la commande · ${formatPrice(total)}`}
+                    ? `${copy.continuePay} · ${formatPrice(total)}`
+                    : `${copy.sendOrder} · ${formatPrice(total)}`}
               </button>
               {onlinePayment && (
                 <p className="mt-2 text-center text-xs text-muted">
-                  {tipsEnabled
-                    ? "Pourboire et partage de l'addition à l'étape suivante · Stripe"
-                    : "Paiement et partage de l'addition à l'étape suivante · Stripe"}
+                  {tipsEnabled ? copy.stripeWithTip : copy.stripeSplit}
                 </p>
               )}
-              {demoNotice && (
+              {isDemo && (
                 <p className="mt-2 text-center text-xs text-muted">
-                  Paiement au comptoir · aucun débit
+                  {copy.counterNote}
                 </p>
               )}
             </div>
@@ -564,10 +623,18 @@ export default function OrderBoard({
 /** Choix des options d'un plat (cuisson, sauce, suppléments) avant l'ajout au panier. */
 function OptionsSheet({
   item,
+  name,
+  description,
+  copy,
+  locale,
   onAdd,
   onClose,
 }: {
   item: MenuItem;
+  name: string;
+  description: string;
+  copy: MenuCopy;
+  locale: MenuLocale;
   onAdd: (optionIds: string[]) => void;
   onClose: () => void;
 }) {
@@ -600,19 +667,19 @@ function OptionsSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button
         type="button"
-        aria-label="Fermer"
+        aria-label={copy.closeOptions}
         onClick={onClose}
         className="absolute inset-0 animate-fade-in bg-black/50"
       />
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={item.name}
+        aria-label={name}
         className="relative flex max-h-[92dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
       >
         <div className="px-5 pt-5">
-          <p className="text-lg font-extrabold tracking-tight">{item.name}</p>
-          {item.description && <p className="mt-1 text-sm text-muted">{item.description}</p>}
+          <p className="text-lg font-extrabold tracking-tight">{name}</p>
+          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-3">
@@ -626,8 +693,8 @@ function OptionsSheet({
                   <span
                     className={`shrink-0 text-xs font-semibold ${missing ? "text-red-600" : "text-muted"}`}
                   >
-                    {group.required ? "Obligatoire" : "Facultatif"}
-                    {group.multiple ? " · plusieurs choix" : ""}
+                    {group.required ? copy.required : copy.optional}
+                    {group.multiple ? ` · ${copy.several}` : ""}
                   </span>
                 </legend>
                 <ul className="mt-2 space-y-1.5">
@@ -672,7 +739,7 @@ function OptionsSheet({
 
         <div className="safe-bottom px-5 pt-3">
           {tried && "error" in resolved && (
-            <p className="mb-2 text-sm text-red-600">{resolved.error}</p>
+            <p className="mb-2 text-sm text-red-600">{displayOptionError(resolved.error, locale)}</p>
           )}
           <div className="flex gap-2">
             <button
@@ -686,14 +753,14 @@ function OptionsSheet({
               }}
               className="card-float-sm min-h-12 flex-1 rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong"
             >
-              Ajouter · {formatPrice(price)}
+              {copy.add} · {formatPrice(price)}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="min-h-12 rounded-full bg-brand-soft px-5 font-medium text-brand"
             >
-              Annuler
+              {copy.cancel}
             </button>
           </div>
         </div>
@@ -702,29 +769,31 @@ function OptionsSheet({
   );
 }
 
-function AllergenLine({ codes }: { codes: readonly string[] }) {
+function AllergenLine({ codes, locale }: { codes: readonly string[]; locale: MenuLocale }) {
   if (codes.length === 0) {
     return null;
   }
   return (
     <p className="mt-1.5 text-xs font-medium text-amber-800">
-      Allergènes : {allergenLabels(codes).join(", ")}
+      {MENU_COPY[locale].allergens} : {allergenLabels(codes, locale).join(", ")}
     </p>
   );
 }
 
 function QuantityStepper({
   quantity,
+  copy,
   onChange,
 }: {
   quantity: number;
+  copy: MenuCopy;
   onChange: (quantity: number) => void;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1 rounded-full bg-brand-soft p-1">
       <button
         type="button"
-        aria-label="Retirer un article"
+        aria-label={copy.removeItem}
         onClick={() => onChange(quantity - 1)}
         className="h-10 w-10 rounded-full text-xl leading-none text-brand active:bg-white"
       >
@@ -735,7 +804,7 @@ function QuantityStepper({
       </span>
       <button
         type="button"
-        aria-label="Ajouter un article"
+        aria-label={copy.addItem}
         onClick={() => onChange(quantity + 1)}
         className="h-10 w-10 rounded-full text-xl leading-none text-brand active:bg-white"
       >

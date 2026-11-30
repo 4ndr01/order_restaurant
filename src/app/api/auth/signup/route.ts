@@ -1,4 +1,5 @@
 import { setSessionCookie, signup } from "@/lib/auth";
+import { issueVerificationToken, sendVerificationEmail } from "@/lib/email-verification";
 
 export const dynamic = "force-dynamic";
 
@@ -20,5 +21,21 @@ export async function POST(request: Request) {
   }
 
   await setSessionCookie(result.session);
+
+  // L'échec d'envoi n'empêche pas l'inscription : l'espace et l'essai
+  // s'ouvrent tout de suite, le bandeau proposera de renvoyer le lien.
+  const email = (typeof body.email === "string" ? body.email : "").trim().toLowerCase().slice(0, 120);
+  try {
+    const token = await issueVerificationToken(result.session.ownerId);
+    await sendVerificationEmail({
+      to: email,
+      token,
+      headers: request.headers,
+      origin: new URL(request.url).origin,
+    });
+  } catch (error) {
+    console.error("Envoi de l'email de vérification impossible:", error);
+  }
+
   return Response.json({ slug: result.restaurant.slug }, { status: 201 });
 }
