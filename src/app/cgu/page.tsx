@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import LegalPage, { Fill, Section } from "@/components/LegalPage";
+import LegalPage, { ContactEmail, Section } from "@/components/LegalPage";
 import { BRAND_NAME } from "@/lib/brand";
-import { LEGAL } from "@/lib/legal";
+import { LEGAL, PUBLISHER_PENDING, knownLegal } from "@/lib/legal";
 import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, formatPublicPrice } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -19,16 +19,28 @@ export default function TermsPage() {
     <LegalPage title="Conditions générales d'utilisation">
       <Section title="1. Objet">
         <p>
-          Les présentes conditions encadrent l&apos;utilisation de {BRAND_NAME}, service édité par{" "}
-          <Fill value={LEGAL.companyName} /> (« nous »). {BRAND_NAME} permet aux restaurants (« le
-          Restaurant ») de publier leur carte, de générer des QR codes pour leurs tables et de
-          recevoir les commandes de leurs clients (« le Client »), avec ou sans paiement en ligne.
+          Les présentes conditions encadrent l&apos;utilisation de {BRAND_NAME}, accessible sur{" "}
+          {LEGAL.website} (« nous »). {BRAND_NAME} permet aux restaurants (« le Restaurant ») de
+          publier leur carte, de générer des QR codes pour leurs tables et de recevoir les
+          commandes de leurs clients (« le Client »), avec ou sans paiement en ligne.
+        </p>
+        <p>
+          {knownLegal(LEGAL.companyName) ? (
+            <>Le service est édité par {knownLegal(LEGAL.companyName)}. </>
+          ) : (
+            <>{PUBLISHER_PENDING} </>
+          )}
+          Contact : <ContactEmail />.
         </p>
         <p>
           Créer un compte restaurant, ou passer une commande, vaut acceptation des présentes
           conditions et de la{" "}
           <Link href="/confidentialite" className={linkClass}>
             politique de confidentialité
+          </Link>
+          . Souscrire l&apos;abonnement vaut acceptation des{" "}
+          <Link href="/cgv" className={linkClass}>
+            conditions générales de vente
           </Link>
           .
         </p>
@@ -54,9 +66,17 @@ export default function TermsPage() {
           Aucun montant n&apos;est prélevé sans cette souscription. S&apos;abonner pendant
           l&apos;essai conserve les jours restants : le premier prélèvement a lieu à la fin de
           l&apos;essai. Une fois l&apos;essai terminé, le prélèvement a lieu le jour de la
-          souscription. L&apos;abonnement est sans engagement et se résilie depuis le portail
-          Stripe. Le menu, les données et les réglages du Restaurant sont conservés pendant la
-          pause.
+          souscription. S&apos;il reste moins de 48 heures d&apos;essai au moment de la
+          souscription, cette date est repoussée au minimum accepté par Stripe, un peu plus de
+          48 heures, pour ne pas perdre les heures restantes. L&apos;abonnement est mensuel, sans
+          engagement, et se renouvelle tacitement. Le Restaurant le résilie à tout moment depuis
+          le portail client Stripe : la résiliation prend effet à la fin de la période en cours,
+          qui reste due et n&apos;est pas remboursée. Le prix, la TVA et la facturation sont
+          détaillés dans les{" "}
+          <Link href="/cgv" className={linkClass}>
+            conditions générales de vente
+          </Link>
+          . Le menu, les données et les réglages du Restaurant sont conservés pendant la pause.
         </p>
       </Section>
 
@@ -151,16 +171,23 @@ export default function TermsPage() {
           pour faire fonctionner le service, sur les instructions du Restaurant, les protégeons
           par des mesures de sécurité adaptées, n&apos;y donnons accès qu&apos;à nos prestataires
           techniques listés dans la politique de confidentialité, et les supprimons à la fin de
-          la relation.
+          la relation. Ce sous-traitement est décrit dans l&apos;{" "}
+          <Link href="/dpa" className={linkClass}>
+            accord de sous-traitance
+          </Link>
+          . La fermeture du compte, qui déclenche cette suppression, se demande par email à{" "}
+          <ContactEmail />, comme à l&apos;article 9. Il n&apos;y a pas de bouton de suppression
+          dans l&apos;espace restaurant.
         </p>
       </Section>
 
       <Section title="9. Résiliation">
         <p>
-          Le Restaurant peut cesser d&apos;utiliser {BRAND_NAME} à tout moment et demander la
-          suppression de son compte en écrivant à <Fill value={LEGAL.contactEmail} />. Nous
-          pouvons suspendre un compte qui ne respecte pas les présentes conditions, après en
-          avoir averti le Restaurant sauf urgence.
+          Le Restaurant peut cesser d&apos;utiliser {BRAND_NAME} à tout moment. La résiliation
+          de l&apos;abonnement se fait dans le portail Stripe, comme indiqué à l&apos;article 3.
+          La suppression du compte se demande en écrivant à <ContactEmail />. Nous pouvons
+          suspendre un compte qui ne respecte pas les présentes conditions, après en avoir
+          averti le Restaurant sauf urgence.
         </p>
       </Section>
 
@@ -174,8 +201,13 @@ export default function TermsPage() {
       <Section title="11. Droit applicable">
         <p>
           Les présentes conditions sont soumises au droit français. En cas de litige, une
-          solution amiable est recherchée en priorité ; à défaut, entre professionnels, les
-          tribunaux du ressort du siège social de l&apos;éditeur sont seuls compétents.
+          solution amiable est recherchée en priorité, en écrivant à <ContactEmail />. À défaut,
+          entre professionnels, sont compétents les tribunaux du siège de l&apos;éditeur. Ce siège
+          figurera dans les{" "}
+          <Link href="/mentions-legales" className={linkClass}>
+            mentions légales
+          </Link>{" "}
+          dès l&apos;immatriculation de la société.
         </p>
       </Section>
     </LegalPage>

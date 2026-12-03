@@ -6,6 +6,9 @@ import { CITY_LANDINGS } from "@/lib/cities";
 /** Dernier passage éditorial sur les pages publiques. À avancer quand l'une d'elles change. */
 const LAST_MODIFIED = new Date("2026-11-30T00:00:00.000Z");
 
+/** Réécriture des pages légales et ajout des conditions de vente. */
+const LEGAL_UPDATED = new Date("2026-12-03T00:00:00.000Z");
+
 const PAGES: Array<{
   path: string;
   changeFrequency: NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
@@ -43,9 +46,11 @@ const PAGES: Array<{
   { path: "/guide/qr-code-tables", changeFrequency: "monthly", priority: 0.7 },
   { path: "/login", changeFrequency: "monthly", priority: 0.6 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.4 },
-  { path: "/cgu", changeFrequency: "yearly", priority: 0.3 },
-  { path: "/confidentialite", changeFrequency: "yearly", priority: 0.3 },
-  { path: "/mentions-legales", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/cgu", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
+  { path: "/cgv", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
+  { path: "/confidentialite", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
+  { path: "/dpa", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
+  { path: "/mentions-legales", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -14,6 +14,7 @@ export default function SignupForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [dpaAccepted, setDpaAccepted] = useState(false);
 
   function handleNameChange(value: string) {
     setRestaurantName(value);
@@ -29,7 +30,7 @@ export default function SignupForm() {
     try {
       const result = await api<{ slug: string }>("/api/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ restaurantName, slug, email, password }),
+        body: JSON.stringify({ restaurantName, slug, email, password, dpaAccepted }),
       });
       // Rechargement complet : la mesure d'audience des pages publiques ne
       // suit pas le restaurateur dans son espace.
@@ -102,6 +103,23 @@ export default function SignupForm() {
             placeholder="8 caractères minimum"
             className="mt-1.5 w-full rounded-2xl bg-brand-soft px-3.5 py-2.5"
           />
+        </label>
+
+        <label className="flex min-h-11 items-start gap-3 text-left text-xs leading-relaxed text-muted">
+          <input
+            type="checkbox"
+            required
+            checked={dpaAccepted}
+            onChange={(event) => setDpaAccepted(event.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-brand"
+          />
+          <span>
+            J&apos;accepte l&apos;{" "}
+            <Link href="/dpa" className="underline">
+              accord de sous-traitance
+            </Link>{" "}
+            pour les données des clients de mon restaurant.
+          </span>
         </label>
 
         {error && <p className="text-sm text-red-600">{error}</p>}

@@ -5,7 +5,9 @@ const LINKS = [
   { href: "/contact", label: "Contact" },
   { href: "/mentions-legales", label: "Mentions légales" },
   { href: "/cgu", label: "Conditions d'utilisation" },
+  { href: "/cgv", label: "Conditions de vente" },
   { href: "/confidentialite", label: "Confidentialité" },
+  { href: "/dpa", label: "Sous-traitance" },
 ];
 
 export default function LegalLinks({ showCopyright = true }: { showCopyright?: boolean }) {
