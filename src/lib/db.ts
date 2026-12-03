@@ -183,6 +183,12 @@ async function migrate(): Promise<void> {
     ALTER TABLE restaurant_owners
       ADD COLUMN IF NOT EXISTS email_verified_at timestamptz
   `;
+  // Date d'acceptation de l'accord de sous-traitance, à l'inscription.
+  // NULL : compte créé sans cette case (démonstration, tests, comptes antérieurs).
+  await sql`
+    ALTER TABLE restaurant_owners
+      ADD COLUMN IF NOT EXISTS dpa_accepted_at timestamptz
+  `;
   // On stocke l'empreinte du jeton, jamais le jeton lui-même : une fuite de
   // la base ne permettrait donc pas de réinitialiser les mots de passe.
   await sql`

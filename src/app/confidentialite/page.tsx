@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import LegalPage, { ContactEmail, Section } from "@/components/LegalPage";
 import { BRAND_NAME } from "@/lib/brand";
 import { LEGAL, PUBLISHER_PENDING, knownLegal } from "@/lib/legal";
@@ -37,7 +38,11 @@ export default function PrivacyPage() {
         <p>
           Quand vous commandez dans un restaurant, c&apos;est le restaurant qui est responsable
           des données de votre commande. {BRAND_NAME} les traite pour son compte, uniquement pour
-          faire fonctionner le service.
+          faire fonctionner le service. Cet accord de sous-traitance est publié sur la page{" "}
+          <Link href="/dpa" className="font-semibold text-brand underline">
+            Sous-traitance
+          </Link>
+          .
         </p>
       </Section>
 

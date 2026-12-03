@@ -111,6 +111,8 @@ export type SignupInput = {
   slug: string;
   email: string;
   password: string;
+  /** Vrai quand l'inscription publique a coché l'accord de sous-traitance. */
+  dpaAccepted?: boolean;
 };
 
 export async function signup(
@@ -162,8 +164,11 @@ export async function signup(
     )
   `;
   await sql`
-    INSERT INTO restaurant_owners (id, restaurant_id, email, password_hash)
-    VALUES (${ownerId}, ${restaurantId}, ${email}, ${passwordHash})
+    INSERT INTO restaurant_owners (id, restaurant_id, email, password_hash, dpa_accepted_at)
+    VALUES (
+      ${ownerId}, ${restaurantId}, ${email}, ${passwordHash},
+      ${input.dpaAccepted ? new Date() : null}
+    )
   `;
   await seedRestaurant(restaurantId);
 

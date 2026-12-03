@@ -9,11 +9,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "Requête invalide." }, { status: 400 });
   }
 
+  if (body.dpaAccepted !== true) {
+    return Response.json(
+      { error: "Acceptez l'accord de sous-traitance pour créer le restaurant." },
+      { status: 400 },
+    );
+  }
+
   const result = await signup({
     restaurantName: typeof body.restaurantName === "string" ? body.restaurantName : "",
     slug: typeof body.slug === "string" ? body.slug : "",
     email: typeof body.email === "string" ? body.email : "",
     password: typeof body.password === "string" ? body.password : "",
+    dpaAccepted: true,
   });
 
   if ("error" in result) {

@@ -171,7 +171,13 @@ export default function TermsPage() {
           pour faire fonctionner le service, sur les instructions du Restaurant, les protégeons
           par des mesures de sécurité adaptées, n&apos;y donnons accès qu&apos;à nos prestataires
           techniques listés dans la politique de confidentialité, et les supprimons à la fin de
-          la relation.
+          la relation. Ce sous-traitement est décrit dans l&apos;{" "}
+          <Link href="/dpa" className={linkClass}>
+            accord de sous-traitance
+          </Link>
+          . La fermeture du compte, qui déclenche cette suppression, se demande par email à{" "}
+          <ContactEmail />, comme à l&apos;article 9. Il n&apos;y a pas de bouton de suppression
+          dans l&apos;espace restaurant.
         </p>
       </Section>
 

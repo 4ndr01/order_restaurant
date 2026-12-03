@@ -49,6 +49,7 @@ const PAGES: Array<{
   { path: "/cgu", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
   { path: "/cgv", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
   { path: "/confidentialite", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
+  { path: "/dpa", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
   { path: "/mentions-legales", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
 ];
 
