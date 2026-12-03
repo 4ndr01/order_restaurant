@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import LegalPage, { Fill, Section } from "@/components/LegalPage";
+import LegalPage, { ContactEmail, Fill, Section } from "@/components/LegalPage";
 import { BRAND_NAME } from "@/lib/brand";
-import { HOST, LEGAL } from "@/lib/legal";
+import { DATABASE, HOST, LEGAL, PUBLISHER_PENDING, knownLegal } from "@/lib/legal";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
@@ -10,30 +10,99 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/mentions-legales",
 });
 
+function Editor() {
+  const companyName = knownLegal(LEGAL.companyName);
+  const legalForm = knownLegal(LEGAL.legalForm);
+  const capital = knownLegal(LEGAL.capital);
+  const address = knownLegal(LEGAL.address);
+  const registration = knownLegal(LEGAL.registration);
+  const vatNumber = knownLegal(LEGAL.vatNumber);
+  const publicationDirector = knownLegal(LEGAL.publicationDirector);
+  const phone = knownLegal(LEGAL.phone);
+
+  if (!companyName) {
+    return (
+      <>
+        <p>
+          {PUBLISHER_PENDING} Contact : <ContactEmail />.
+        </p>
+        <p>Site : {LEGAL.website}</p>
+      </>
+    );
+  }
+
+  const incomplete = [legalForm, capital, address, registration, vatNumber, publicationDirector, phone].some(
+    (value) => value === null,
+  );
+
+  return (
+    <>
+      <p>
+        Le site {BRAND_NAME} ({LEGAL.website}) est édité par <Fill value={companyName} />
+        {legalForm ? (
+          <>
+            , <Fill value={legalForm} />
+          </>
+        ) : null}
+        {capital ? (
+          <>
+            {" "}
+            au capital de <Fill value={capital} />
+          </>
+        ) : null}
+        {address ? (
+          <>
+            , dont le siège social est situé <Fill value={address} />
+          </>
+        ) : null}
+        {registration ? (
+          <>
+            , immatriculée sous le numéro <Fill value={registration} />
+          </>
+        ) : null}
+        .
+      </p>
+      {vatNumber ? (
+        <p>
+          Numéro de TVA intracommunautaire : <Fill value={vatNumber} />
+        </p>
+      ) : null}
+      <p>
+        Contact : <ContactEmail />
+        {phone ? (
+          <>
+            {" "}
+            · <Fill value={phone} />
+          </>
+        ) : null}
+      </p>
+      {publicationDirector ? (
+        <p>
+          Directeur de la publication : <Fill value={publicationDirector} />
+        </p>
+      ) : null}
+      {incomplete ? (
+        <p>
+          Les informations d&apos;identification encore manquantes seront ajoutées ici dès
+          qu&apos;elles sont connues.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export default function LegalNoticePage() {
   return (
     <LegalPage title="Mentions légales">
       <Section title="Éditeur du site">
-        <p>
-          Le site {BRAND_NAME} est édité par <Fill value={LEGAL.companyName} />,{" "}
-          <Fill value={LEGAL.legalForm} /> au capital de <Fill value={LEGAL.capital} />, dont le
-          siège social est situé <Fill value={LEGAL.address} />, immatriculée sous le numéro{" "}
-          <Fill value={LEGAL.registration} />.
-        </p>
-        <p>
-          Numéro de TVA intracommunautaire : <Fill value={LEGAL.vatNumber} />
-        </p>
-        <p>
-          Contact : <Fill value={LEGAL.contactEmail} /> · <Fill value={LEGAL.phone} />
-        </p>
-        <p>
-          Directeur de la publication : <Fill value={LEGAL.publicationDirector} />
-        </p>
+        <Editor />
       </Section>
 
       <Section title="Hébergement">
         <p>
-          Le site est hébergé par {HOST.name}, {HOST.address} ({HOST.website}).
+          Le site est hébergé par {HOST.name}, {HOST.address} ({HOST.website}). L&apos;application
+          est exploitée dans l&apos;Union européenne : {HOST.region}. La base de données est
+          hébergée par {DATABASE.name}, région {DATABASE.region}.
         </p>
       </Section>
 
@@ -57,7 +126,7 @@ export default function LegalNoticePage() {
       <Section title="Signaler un contenu">
         <p>
           Pour signaler un contenu illicite ou nous contacter au sujet du site, écrivez à{" "}
-          <Fill value={LEGAL.contactEmail} />.
+          <ContactEmail />.
         </p>
       </Section>
     </LegalPage>

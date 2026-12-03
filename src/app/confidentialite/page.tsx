@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import LegalPage, { Fill, Section } from "@/components/LegalPage";
+import LegalPage, { ContactEmail, Section } from "@/components/LegalPage";
 import { BRAND_NAME } from "@/lib/brand";
-import { LEGAL } from "@/lib/legal";
+import { LEGAL, PUBLISHER_PENDING, knownLegal } from "@/lib/legal";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicPageMetadata({
@@ -11,10 +11,10 @@ export const metadata: Metadata = publicPageMetadata({
 });
 
 const PROCESSORS = [
-  { name: "Render", role: "Hébergement du site", location: "États-Unis" },
-  { name: "Neon", role: "Hébergement de la base de données", location: "Selon la région choisie" },
+  { name: "Render", role: "Hébergement de l'application", location: "Francfort, Allemagne (Union européenne)" },
+  { name: "Neon", role: "Hébergement de la base de données", location: "eu-central-1, Francfort (Union européenne)" },
   { name: "Resend", role: "Envoi des emails (reçus, mot de passe oublié)", location: "États-Unis" },
-  { name: "Stripe", role: "Paiement en ligne, pour les restaurants qui l'activent", location: "Union européenne et États-Unis" },
+  { name: "Stripe", role: "Abonnement du restaurant et paiement en ligne des commandes", location: "Union européenne et États-Unis" },
   { name: "Umami", role: "Mesure d'audience anonyme des pages publiques, sans cookie", location: "Selon la région du compte Umami" },
 ];
 
@@ -23,8 +23,16 @@ export default function PrivacyPage() {
     <LegalPage title="Politique de confidentialité">
       <Section title="Qui est responsable de vos données ?">
         <p>
-          <Fill value={LEGAL.companyName} />, éditeur de {BRAND_NAME}, est responsable des données
-          des restaurateurs qui créent un compte.
+          {knownLegal(LEGAL.companyName) ? (
+            <>{knownLegal(LEGAL.companyName)}, éditeur de {BRAND_NAME}, </>
+          ) : (
+            <>
+              {BRAND_NAME} ({LEGAL.website}){" "}
+            </>
+          )}
+          est responsable des données des restaurateurs qui créent un compte.{" "}
+          {knownLegal(LEGAL.companyName) ? null : <>{PUBLISHER_PENDING} </>}
+          Contact : <ContactEmail />.
         </p>
         <p>
           Quand vous commandez dans un restaurant, c&apos;est le restaurant qui est responsable
@@ -60,10 +68,12 @@ export default function PrivacyPage() {
 
       <Section title="Cookies">
         <p>
-          {BRAND_NAME} utilise un seul cookie, strictement nécessaire : il garde le restaurateur
-          connecté à son espace pendant 30 jours au plus. Il n&apos;y a aucun cookie publicitaire
-          ni de mesure d&apos;audience, c&apos;est pourquoi aucun bandeau de consentement ne vous
-          est demandé. Commander dans un restaurant ne dépose aucun cookie.
+          {BRAND_NAME} dépose deux cookies au plus sur son propre site. Le cookie de session est
+          httpOnly : il garde le restaurateur connecté à son espace pendant 30 jours au plus. Sur
+          la carte, un cookie mémorise la langue affichée (français, anglais, espagnol ou
+          allemand). Il ne sert ni à la publicité ni à la mesure d&apos;audience. Il n&apos;y a
+          aucun cookie publicitaire, et la mesure d&apos;audience n&apos;en dépose pas : aucun
+          bandeau de consentement n&apos;est demandé.
         </p>
       </Section>
 
@@ -86,9 +96,10 @@ export default function PrivacyPage() {
       <Section title="Combien de temps ?">
         <p>
           Les données d&apos;un restaurant et de ses commandes sont conservées tant que son
-          compte est actif, puis supprimées à la fermeture du compte. Un lien de réinitialisation
-          de mot de passe expire au bout d&apos;une heure. Les données de paiement sont
-          conservées par Stripe selon ses propres obligations légales.
+          compte est actif, puis supprimées à la fermeture du compte. Cette fermeture se demande
+          par email à <ContactEmail />. Un lien de réinitialisation de mot de passe expire au
+          bout d&apos;une heure. Les données de paiement sont conservées par Stripe selon ses
+          propres obligations légales.
         </p>
       </Section>
 
@@ -106,9 +117,11 @@ export default function PrivacyPage() {
           ))}
         </ul>
         <p>
-          Les transferts hors de l&apos;Union européenne sont encadrés par les garanties prévues
-          par le RGPD (cadre de protection des données UE–États-Unis ou clauses contractuelles
-          types de la Commission européenne).
+          L&apos;application et la base de données sont hébergées dans l&apos;Union européenne.
+          Lorsque des données sont transférées hors de l&apos;Union européenne (emails, paiement,
+          mesure d&apos;audience), ces transferts sont encadrés par les garanties prévues par le
+          RGPD (cadre de protection des données UE–États-Unis ou clauses contractuelles types de
+          la Commission européenne).
         </p>
       </Section>
 
@@ -116,8 +129,9 @@ export default function PrivacyPage() {
         <p>
           Vous pouvez accéder à vos données, les rectifier, les faire supprimer, en limiter
           l&apos;utilisation, vous opposer à leur traitement ou demander à les récupérer. Écrivez
-          à <Fill value={LEGAL.contactEmail} /> ; nous répondons sous un mois. Pour une commande,
-          vous pouvez aussi vous adresser directement au restaurant.
+          à <ContactEmail /> ; nous répondons sous un mois. La suppression d&apos;un compte
+          restaurant se demande par le même email. Pour une commande, vous pouvez aussi vous
+          adresser directement au restaurant.
         </p>
         <p>
           Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL
