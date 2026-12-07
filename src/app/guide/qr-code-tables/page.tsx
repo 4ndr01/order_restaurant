@@ -17,16 +17,30 @@ import { publicPageMetadata } from "@/lib/seo";
 
 const origin = publicSiteUrl().origin;
 
+const title = "Comment mettre en place un QR code au restaurant ?";
 const description =
-  "Guide pour créer, tester et imprimer un QR code par table. Le code ouvre le menu du restaurant sur la bonne table, dans le navigateur du client.";
+  "Comment mettre en place un QR code au restaurant : un code par table, testé puis imprimé. Le client commande dans son navigateur, sans application.";
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Poser un QR code sur chaque table",
+  title,
   description,
   path: "/guide/qr-code-tables",
+  absoluteTitle: true,
 });
 
 const FAQ: FaqItem[] = [
+  {
+    q: "Comment mettre en place un QR code au restaurant ?",
+    a: `Créez l'espace, remplacez le menu d'exemple, nommez les tables, testez le code sur un téléphone, imprimez-le depuis la page, posez-le, puis laissez l'écran cuisine ouvert. L'essai de ${TRIAL_DAYS} jours suffit pour le faire, sans carte bancaire.`,
+  },
+  {
+    q: "Faut-il un QR code sur chaque table ?",
+    a: "Oui. Chaque table a le sien. Le code ouvre le menu avec le nom de cette table, et la cuisine reçoit la commande avec ce nom. Il n'y a pas un code unique pour toute la salle.",
+  },
+  {
+    q: "Où poser le QR code sur la table ?",
+    a: "À hauteur de main, à plat, dégagé de l'assiette, de préférence sur un support mat. Un support brillant renvoie la lumière dans l'appareil photo. Après la pose, scannez une fois depuis la place du client.",
+  },
   {
     q: "Faut-il réimprimer si je renomme une table ?",
     a: "Non. Le QR code identifie la table, pas son libellé. Renommer « Table 4 » en « Terrasse 2 » met à jour le nom affiché au client et en cuisine, sans changer le code déjà posé.",
@@ -64,10 +78,10 @@ export default function QrGuidePage() {
               Guide
             </p>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              Poser un QR code sur chaque table
+              Comment mettre en place un QR code au restaurant
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              {`Ce guide suit l'ordre utile en salle : préparer la carte, nommer les tables, tester le code sur un téléphone, l'imprimer, le poser, puis laisser l'écran cuisine ouvert pendant le service. Comptez une première session calme avant le coup de feu. L'essai de ${TRIAL_DAYS} jours suffit pour le faire, sans carte bancaire.`}
+              {`Ce guide suit l'ordre utile en salle : préparer la carte, nommer les tables, tester le code sur un téléphone, l'imprimer, poser un QR code sur table, puis laisser l'écran cuisine ouvert pendant le service. Comptez une première session calme avant le coup de feu. L'essai de ${TRIAL_DAYS} jours suffit pour le faire, sans carte bancaire.`}
             </p>
             <div className="mt-8">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
@@ -76,6 +90,25 @@ export default function QrGuidePage() {
             </div>
 
             <div className="mt-14 space-y-12">
+              <ArticleSection
+                id="etapes"
+                title="Comment mettre en place un QR code au restaurant, étape par étape"
+                paragraphs={[
+                  "Sept gestes, dans cet ordre. Créez l'espace du restaurant : un menu d'exemple et six tables sont déjà là. Remplacez la carte par la vôtre avant d'imprimer, puis nommez les tables comme la salle les appelle.",
+                  "Vérifiez l'adresse du site, scannez un code avec un téléphone, puis imprimez depuis la page. Posez un code par table, à hauteur de main, sur un support mat. Pendant le service, laissez l'écran cuisine ouvert : c'est lui qui affiche les commandes.",
+                ]}
+              >
+                <p className="mt-4 text-base leading-relaxed">
+                  <Link href="/commande-a-table-qr-code" className="font-semibold text-brand hover:underline">
+                    commander à table
+                  </Link>
+                  {" · "}
+                  <Link href="/menu-qr-code-restaurant" className="font-semibold text-brand hover:underline">
+                    Préparer le menu QR code avant d&apos;imprimer
+                  </Link>
+                </p>
+              </ArticleSection>
+
               <ArticleSection
                 id="compte"
                 title="1. Créer l'espace du restaurant"

@@ -175,6 +175,10 @@ export default function HomeLanding() {
               <Link href="/paiement-a-table" className="font-semibold text-brand hover:underline">
                 Le paiement à table
               </Link>
+              {" · "}
+              <Link href="/commande-a-table-qr-code" className="font-semibold text-brand hover:underline">
+                commander à table
+              </Link>
             </p>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, index) => (

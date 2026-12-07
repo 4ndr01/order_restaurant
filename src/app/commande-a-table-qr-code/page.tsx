@@ -27,6 +27,18 @@ export const metadata: Metadata = publicPageMetadata({
 
 const FAQ: FaqItem[] = [
   {
+    q: "Comment les clients commandent-ils à table ?",
+    a: "Ils scannent le QR code de leur table avec l'appareil photo. Le menu s'ouvre dans le navigateur, le nom de la table est déjà affiché. Ils composent la commande et l'envoient. La cuisine la reçoit avec ce nom.",
+  },
+  {
+    q: "Peut-on commander à table plusieurs fois dans le service ?",
+    a: "Oui. Chaque envoi est une commande, avec son numéro et son suivi. La même table peut en envoyer plusieurs, par exemple le plat puis le café. La cuisine les voit l'une après l'autre.",
+  },
+  {
+    q: "Le client doit-il choisir sa table pour commander à table ?",
+    a: "Non, s'il a scanné le QR code de la table : elle est déjà connue. S'il ouvre le menu sans ce code, le panier lui propose de choisir une table dans la liste, ou « À emporter / au comptoir ».",
+  },
+  {
     q: "Le client doit-il installer une application ?",
     a: "Non. Le QR code ouvre le menu dans le navigateur du téléphone, avec l'appareil photo. Rien à télécharger, ni pour le client ni pour la salle.",
   },
@@ -76,8 +88,17 @@ export default function TableOrderPage() {
 
             <div className="mt-14 space-y-12">
               <ArticleSection
+                id="clients"
+                title="Comment les clients commandent à table"
+                paragraphs={[
+                  "Le client ouvre l'appareil photo et scanne le QR code posé sur sa table. Le menu s'ouvre dans le navigateur, avec le nom de la table déjà affiché. Il choisit les plats et les quantités, et peut écrire une précision pour la cuisine.",
+                  "Il envoie ensuite la commande. Sans paiement en ligne, elle part en cuisine tout de suite et il règle en salle. Si le paiement en ligne est activé, il paie d'abord sur une page Stripe, et la cuisine ne reçoit la commande qu'une fois le paiement confirmé. Il suit le statut sur son téléphone.",
+                ]}
+              />
+
+              <ArticleSection
                 id="scan"
-                title="Ce que le client voit en scannant"
+                title="Commander à table : ce que le client voit en scannant"
                 paragraphs={[
                   "Le QR code d'une table ouvre directement le menu de cette table, dans le navigateur. Le nom de la table est affiché en haut : le client n'a pas à le retaper, et la cuisine reçoit la commande avec ce nom.",
                   "La carte est rangée par catégories, celles que vous avez créées. Chaque plat montre son nom, sa description, son prix et, s'il y en a une, sa photo. Les allergènes cochés pour ce plat sont listés à côté. Le client ajoute une quantité (jusqu'à 30 fois le même plat) et ouvre le panier.",
