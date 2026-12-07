@@ -15,12 +15,14 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const description = `Commande à table pour un bar ou un café : QR code au comptoir ou en terrasse, carte des boissons, horaires qui peuvent passer minuit. Paiement en ligne facultatif, ${PRICE} après ${TRIAL_DAYS} jours d'essai.`;
+const title = `Bar et café : commandez sans application, essai ${TRIAL_DAYS} jours`;
+const description = `QR au comptoir, sans application. Horaires qui peuvent passer minuit. ${PRICE} après ${TRIAL_DAYS} jours d'essai. Essayez sans carte.`;
 
 export const metadata: Metadata = publicPageMetadata({
-  title: "Commande à table pour un bar ou un café",
+  title,
   description,
   path: "/commande-a-table-bar-cafe",
+  absoluteTitle: true,
 });
 
 const FAQ: FaqItem[] = [

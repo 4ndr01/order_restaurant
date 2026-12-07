@@ -23,12 +23,14 @@ import { BRAND_NAME } from "@/lib/brand";
 import { subscriptionOfferLd } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
-const description = `Abonnement ${PLAN_LABEL} à ${PRICE} après ${TRIAL_DAYS} jours d'essai, sans carte. Menu, QR codes et écran cuisine. Paiement Stripe facultatif, sans commission sur les commandes.`;
+const title = `Tarif sans commission : essayez ${TRIAL_DAYS} jours sans carte`;
+const description = `Sans commission sur les commandes : menu, QR codes et écran cuisine. ${PRICE} après ${TRIAL_DAYS} jours d'essai. Commencez sans carte.`;
 
 export const metadata: Metadata = publicPageMetadata({
-  title: `Tarif : ${PRICE} après ${TRIAL_DAYS} jours d'essai`,
+  title,
   description,
   path: "/tarif",
+  absoluteTitle: true,
 });
 
 const INCLUDED = [
