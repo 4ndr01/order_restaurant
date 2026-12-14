@@ -8,6 +8,7 @@ import {
   billCheckoutLines,
   billIntegrationIdentifier,
   refundCentsForOrder,
+  splitTip,
 } from "./bill";
 import {
   attachBillSession,
@@ -15,8 +16,14 @@ import {
   getBillPayment,
   listPaidBillPaymentsForOrder,
   listPendingBillPayments,
+  listSplitGroup,
   markBillPaymentPaid,
+  markBillShareFailed,
+  releaseAbandonedSplitShares,
+  releaseBillShare,
   rememberOrderRefund,
+  replaceBillSession,
+  setBillPaymentTip,
   toBillPaymentInput,
   type StoredBillPayment,
 } from "./bill-store";
@@ -474,7 +481,7 @@ async function closeOpenBillPayments(
   const pending = await listPendingBillPayments(restaurant.id, [orderId]);
   for (const payment of pending) {
     if (!payment.sessionId) {
-      await expireBillPayment(restaurant.id, payment.id);
+      await releaseBillShare(restaurant.id, payment.id);
       continue;
     }
     try {
@@ -493,7 +500,7 @@ async function closeOpenBillPayments(
     } catch (error) {
       console.error(`Fermeture du paiement ${payment.id} impossible:`, error);
     }
-    await expireBillPayment(restaurant.id, payment.id);
+    await releaseBillShare(restaurant.id, payment.id);
   }
 }
 
@@ -501,6 +508,19 @@ function paymentIntentIdOf(session: Stripe.Checkout.Session): string | null {
   return typeof session.payment_intent === "string"
     ? session.payment_intent
     : (session.payment_intent?.id ?? null);
+}
+
+function billChargeName(payment: StoredBillPayment, orders: Order[]): string {
+  if (payment.shareIndex != null && payment.equalParts) {
+    return `Part ${payment.shareIndex + 1}/${payment.equalParts} — ${payment.tableName}`;
+  }
+  if (payment.shareKind === "equal" && payment.equalParts) {
+    return `Part d'addition (${payment.equalParts}) — ${payment.tableName}`;
+  }
+  if (orders.length === 1) {
+    return `Commande n° ${orders[0].reference} — ${payment.tableName}`;
+  }
+  return `Addition — ${payment.tableName}`;
 }
 
 function billPageUrl(
@@ -524,30 +544,52 @@ export async function createBillCheckout(
   payment: StoredBillPayment,
   baseUrl: string,
   returnOrderId: string | null,
+  options?: { tipCents?: number },
 ): Promise<string | null> {
   if (restaurant.isDemo) throw new OrderingClosedError(DEMO_COUNTER_MESSAGE);
   if (!restaurant.stripeAccountId) throw new Error("Ce restaurant n'a pas de compte Stripe.");
   const accountId = restaurant.stripeAccountId;
 
+  // Session déjà ouverte : les deux téléphones paient la même part, donc le
+  // même PaymentIntent. On ne change pas le pourboire déjà figé dedans.
+  let previousSessionId: string | null = null;
   if (payment.sessionId) {
     const existing = await getStripe().checkout.sessions.retrieve(payment.sessionId, undefined, {
       stripeAccount: accountId,
     });
     if (existing.status === "open" && existing.url) return existing.url;
-    await applyBillCheckoutSession(restaurant, existing, baseUrl);
-    return null;
+    const paid = existing.status === "complete" && existing.payment_status === "paid";
+    if (!payment.splitGroupId || paid) {
+      await applyBillCheckoutSession(restaurant, existing, baseUrl);
+      return null;
+    }
+    previousSessionId = payment.sessionId;
+  }
+
+  if (options?.tipCents != null && options.tipCents !== payment.tipCents) {
+    const updated = await setBillPaymentTip(
+      restaurant.id,
+      payment.id,
+      options.tipCents,
+      splitTip(payment.allocations, options.tipCents),
+      previousSessionId,
+    );
+    if (!updated) {
+      const current = await getBillPayment(restaurant.id, payment.id);
+      if (!current || current.status === "paye") return null;
+      if (current.sessionId && current.sessionId !== previousSessionId) {
+        return createBillCheckout(restaurant, current, baseUrl, returnOrderId);
+      }
+      throw new Error("Cette part n'est plus disponible.");
+    }
+    payment = updated;
   }
 
   const orders = (
     await Promise.all(payment.orderIds.map((orderId) => getOrder(restaurant.id, orderId)))
   ).filter((order): order is Order => order !== null);
   const page = billPageUrl(baseUrl, restaurant, payment, returnOrderId);
-  const name =
-    payment.shareKind === "equal" && payment.equalParts
-      ? `Part d'addition (${payment.equalParts}) — ${payment.tableName}`
-      : orders.length === 1
-        ? `Commande n° ${orders[0].reference} — ${payment.tableName}`
-        : `Addition — ${payment.tableName}`;
+  const name = billChargeName(payment, orders);
   // Checkout a des lignes : « Pourboire » est une ligne à part.
   // Le PaymentIntent n'en a pas : description + metadata portent le même montant.
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = billCheckoutLines({
@@ -596,7 +638,12 @@ export async function createBillCheckout(
         success_url: `${page}?paiement=ok`,
         cancel_url: page,
       },
-      { stripeAccount: accountId, idempotencyKey: `bill-${payment.id}` },
+      {
+        stripeAccount: accountId,
+        idempotencyKey: previousSessionId
+          ? `bill-${payment.id}-after-${previousSessionId}-tip-${payment.tipCents}`
+          : `bill-${payment.id}-tip-${payment.tipCents}`,
+      },
     );
   } catch (error) {
     await forgetUnreachableAccount(restaurant.id, accountId, error);
@@ -604,7 +651,15 @@ export async function createBillCheckout(
   }
 
   try {
-    await attachBillSession(restaurant.id, payment.id, session.id);
+    const attached = previousSessionId
+      ? await replaceBillSession(restaurant.id, payment.id, previousSessionId, session.id)
+      : await attachBillSession(restaurant.id, payment.id, session.id);
+    if (!attached) {
+      await getStripe()
+        .checkout.sessions.expire(session.id, undefined, { stripeAccount: accountId })
+        .catch(() => {});
+      throw new Error("Cette part n'est plus disponible.");
+    }
   } catch (error) {
     await getStripe()
       .checkout.sessions.expire(session.id, undefined, { stripeAccount: accountId })
@@ -632,7 +687,8 @@ export async function applyBillCheckoutSession(
   if (!payment) return;
 
   if (session.status === "expired") {
-    await expireBillPayment(restaurant.id, payment.id);
+    if (payment.splitGroupId) await markBillShareFailed(restaurant.id, payment.id);
+    else await expireBillPayment(restaurant.id, payment.id);
     return;
   }
   if (session.status !== "complete" || session.payment_status !== "paid") return;
@@ -666,7 +722,7 @@ export async function applyBillCheckoutSession(
           },
         );
       }
-      await expireBillPayment(restaurant.id, payment.id);
+      await releaseBillShare(restaurant.id, payment.id);
       console.error(`Paiement ${payment.id} remboursé : l'addition avait déjà été prise.`);
     } else if (result.error === "mismatch") {
       console.error(`Paiement ${payment.id} non enregistré : montant ou session inattendus.`);
@@ -686,14 +742,23 @@ export async function applyBillCheckoutSession(
   }
 }
 
-/** Échec d'un paiement différé : la part redevient disponible. */
+/**
+ * Échec d'un paiement différé. Une part annoncée reste due (statut échoué) ;
+ * un paiement lancé seul redevient disponible.
+ */
 export async function failBillCheckoutSession(
   restaurant: Restaurant,
   session: Stripe.Checkout.Session,
 ): Promise<void> {
   const paymentId = session.metadata?.bill_payment_id;
   if (!paymentId || session.metadata?.restaurant_id !== restaurant.id) return;
-  await expireBillPayment(restaurant.id, paymentId);
+  const payment = await getBillPayment(restaurant.id, paymentId);
+  if (!payment) return;
+  if (payment.splitGroupId) {
+    await markBillShareFailed(restaurant.id, payment.id);
+    return;
+  }
+  await expireBillPayment(restaurant.id, payment.id);
 }
 
 /** Interroge Stripe pour les parts encore ouvertes et applique le résultat. */
@@ -703,11 +768,12 @@ export async function syncBillPayments(
   baseUrl: string,
 ): Promise<void> {
   if (!restaurant.stripeAccountId || orderIds.length === 0) return;
+  await releaseAbandonedSplitShares(restaurant.id, orderIds);
   const pending = await listPendingBillPayments(restaurant.id, orderIds);
   const now = Date.now();
   for (const payment of pending) {
     if (!payment.sessionId) {
-      if (now - payment.createdAtMs >= HOLD_WITHOUT_SESSION_MS) {
+      if (!payment.splitGroupId && now - payment.createdAtMs >= HOLD_WITHOUT_SESSION_MS) {
         await expireBillPayment(restaurant.id, payment.id);
       }
       continue;
@@ -722,7 +788,8 @@ export async function syncBillPayments(
             stripeAccount: restaurant.stripeAccountId,
           })
           .catch(() => {});
-        await expireBillPayment(restaurant.id, payment.id);
+        if (payment.splitGroupId) await markBillShareFailed(restaurant.id, payment.id);
+        else await expireBillPayment(restaurant.id, payment.id);
         continue;
       }
       await applyBillCheckoutSession(restaurant, session, baseUrl);
@@ -730,4 +797,56 @@ export async function syncBillPayments(
       console.error(`Vérification du paiement ${payment.id} impossible:`, error);
     }
   }
+}
+
+/** Annule une part non payée d'un partage annoncé et libère ses centimes. */
+export async function cancelBillShare(
+  restaurant: Restaurant,
+  paymentId: string,
+  baseUrl: string,
+): Promise<{ ok: true } | { error: string }> {
+  const payment = await getBillPayment(restaurant.id, paymentId);
+  if (!payment?.splitGroupId) return { error: "Part introuvable." };
+  if (payment.status === "paye") return { error: "Cette part est déjà payée." };
+  if (payment.status === "expire") return { error: "Cette part n'est plus réservée." };
+  if (payment.sessionId && restaurant.stripeAccountId) {
+    try {
+      const session = await getStripe().checkout.sessions.retrieve(payment.sessionId, undefined, {
+        stripeAccount: restaurant.stripeAccountId,
+      });
+      if (session.payment_status === "paid") {
+        await applyBillCheckoutSession(restaurant, session, baseUrl);
+        return { error: "Cette part est déjà payée." };
+      }
+      if (session.status === "open") {
+        await getStripe().checkout.sessions.expire(payment.sessionId, undefined, {
+          stripeAccount: restaurant.stripeAccountId,
+        });
+      }
+    } catch (error) {
+      console.error(`Annulation de la part ${payment.id} impossible:`, error);
+    }
+  }
+  const released = await releaseBillShare(restaurant.id, payment.id);
+  if (!released) {
+    const current = await getBillPayment(restaurant.id, payment.id);
+    if (current?.status === "paye") return { error: "Cette part est déjà payée." };
+  }
+  return { ok: true };
+}
+
+/** Annule les parts encore dues d'un même partage. Celles déjà payées restent encaissées. */
+export async function cancelSplitGroup(
+  restaurant: Restaurant,
+  groupId: string,
+  baseUrl: string,
+): Promise<{ ok: true } | { error: string }> {
+  const shares = await listSplitGroup(restaurant.id, groupId);
+  if (shares.length === 0) return { error: "Part introuvable." };
+  for (const share of shares) {
+    if (share.status === "paye" || share.status === "expire") continue;
+    const result = await cancelBillShare(restaurant, share.id, baseUrl);
+    if ("error" in result && result.error !== "Cette part est déjà payée.") return result;
+  }
+  return { ok: true };
 }
