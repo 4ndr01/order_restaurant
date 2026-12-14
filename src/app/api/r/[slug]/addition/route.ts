@@ -4,6 +4,8 @@ import {
   validClientToken,
   type ShareRequest,
 } from "@/lib/bill";
+import { publicSplitShares, type ShareView } from "@/lib/bill-split";
+import type { StoredBillPayment } from "@/lib/bill-store";
 import {
   expireBillPayment,
   getBillPayment,
@@ -83,7 +85,22 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     ...bill,
     otherOpenOrders: snapshot.otherOpenOrders,
     googleReviewUrl: customerReviewUrl(restaurant),
+    shares: publicSplitShares(snapshot.payments.map(toShareView)),
   });
+}
+
+function toShareView(payment: StoredBillPayment): ShareView {
+  return {
+    id: payment.id,
+    amountCents: payment.amountCents,
+    tipCents: payment.tipCents,
+    status: payment.status,
+    shareKind: payment.shareKind,
+    equalParts: payment.equalParts,
+    shareIndex: payment.shareIndex,
+    splitGroupId: payment.splitGroupId,
+    tableName: payment.tableName,
+  };
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {

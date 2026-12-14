@@ -1,3 +1,4 @@
+import BillSharesPanel from "@/components/BillSharesPanel";
 import KitchenBoard from "@/components/KitchenBoard";
 import ServiceControls from "@/components/ServiceControls";
 import { orderClosureMessage, orderingRefusal } from "@/lib/access";
@@ -16,6 +17,8 @@ export default async function KitchenPage() {
     getRestaurantById(session.restaurantId),
   ]);
   return (
+    <>
+    <BillSharesPanel />
     <KitchenBoard
       initialOrders={orders}
       canRefund={session.role === "owner"}
@@ -39,5 +42,6 @@ export default async function KitchenPage() {
         )
       }
     />
+    </>
   );
 }

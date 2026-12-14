@@ -1,5 +1,6 @@
 import "server-only";
 import type { TransactionSql } from "postgres";
+import { planSplitShares, type SplitPlanRequest } from "./bill-split";
 import { optionsLabel } from "./menu-options";
 import {
   TABLE_BILL_WINDOW_HOURS,
@@ -46,9 +47,11 @@ type PaymentRow = {
   table_name: string;
   amount: string;
   tip: string;
-  status: "en_attente" | "paye" | "expire";
+  status: "en_attente" | "paye" | "expire" | "echec";
   share_kind: ShareKind;
   equal_parts: number | null;
+  split_group_id: string | null;
+  share_index: number | null;
   allocations: unknown;
   tip_by_order: unknown;
   order_ids: string[];
@@ -66,9 +69,11 @@ export type StoredBillPayment = {
   tableName: string;
   amountCents: number;
   tipCents: number;
-  status: "en_attente" | "paye" | "expire";
+  status: "en_attente" | "paye" | "expire" | "echec";
   shareKind: ShareKind;
   equalParts: number | null;
+  splitGroupId: string | null;
+  shareIndex: number | null;
   allocations: Allocation[];
   tipByOrder: TipShare[];
   orderIds: string[];
@@ -133,6 +138,8 @@ function mapPayment(row: PaymentRow): StoredBillPayment {
     status: row.status,
     shareKind: row.share_kind,
     equalParts: row.equal_parts,
+    splitGroupId: row.split_group_id,
+    shareIndex: row.share_index,
     allocations: asAllocations(row.allocations),
     tipByOrder: asTipShares(row.tip_by_order),
     orderIds: row.order_ids ?? [],
@@ -154,6 +161,7 @@ export function toBillPaymentInput(payment: StoredBillPayment): BillPaymentInput
     refundedOrderIds: payment.refundedOrderIds,
     sessionId: payment.sessionId,
     createdAtMs: payment.createdAtMs,
+    splitGroupId: payment.splitGroupId,
   };
 }
 
@@ -248,7 +256,7 @@ async function paymentsForOrders(
   const rows = await sql<PaymentRow[]>`
     SELECT * FROM bill_payments
     WHERE restaurant_id = ${restaurantId}
-      AND status IN ('en_attente', 'paye')
+      AND status IN ('en_attente', 'paye', 'echec')
       AND order_ids && ${sql.array(orderIds)}
     ORDER BY created_at ASC
   `;
@@ -264,7 +272,7 @@ export async function listPendingBillPayments(
   const rows = await sql<PaymentRow[]>`
     SELECT * FROM bill_payments
     WHERE restaurant_id = ${restaurantId}
-      AND status = 'en_attente'
+      AND status IN ('en_attente', 'echec')
       AND order_ids && ${sql.array(orderIds)}
     ORDER BY created_at ASC
   `;
@@ -327,6 +335,7 @@ export async function reserveBillPayment(input: {
       SET status = 'expire', updated_at = now()
       WHERE restaurant_id = ${input.restaurantId}
         AND status = 'en_attente'
+        AND split_group_id IS NULL
         AND stripe_checkout_session_id IS NULL
         AND created_at < now() - interval '2 minutes'
         AND order_ids && ${tx.array(ids)}
@@ -344,7 +353,7 @@ export async function reserveBillPayment(input: {
     const paymentRows = await tx<PaymentRow[]>`
       SELECT * FROM bill_payments
       WHERE restaurant_id = ${input.restaurantId}
-        AND status IN ('en_attente', 'paye')
+        AND status IN ('en_attente', 'paye', 'echec')
         AND order_ids && ${tx.array(ids)}
       FOR UPDATE
     `;
@@ -375,6 +384,186 @@ export async function reserveBillPayment(input: {
     `;
     return { payment: mapPayment(inserted), reused: false };
   });
+}
+
+/**
+ * Annonce toutes les parts d'un coup. Le verrou est le même que pour un
+ * paiement seul : deux téléphones ne peuvent pas réserver les mêmes centimes.
+ */
+export async function createSplitPlan(input: {
+  restaurantId: string;
+  scope: BillScope;
+  request: SplitPlanRequest;
+  clientToken: string | null;
+  now: number;
+}): Promise<{ payments: StoredBillPayment[]; reused: boolean } | { error: string }> {
+  await ensureSchema();
+  const preview = await readWaitingOrders(input.restaurantId, input.scope, false);
+  if ("error" in preview) return preview;
+  const tableId = preview.orders.find((order) => order.table_id)?.table_id ?? null;
+  const key = lockKey(input.restaurantId, tableId, preview.orders[0].id);
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+    if (input.clientToken) {
+      const [known] = await tx<{ split_group_id: string }[]>`
+        SELECT split_group_id FROM bill_payments
+        WHERE restaurant_id = ${input.restaurantId}
+          AND client_token = ${input.clientToken}
+          AND split_group_id IS NOT NULL
+        LIMIT 1
+      `;
+      if (known?.split_group_id) {
+        const existing = await tx<PaymentRow[]>`
+          SELECT * FROM bill_payments
+          WHERE restaurant_id = ${input.restaurantId}
+            AND split_group_id = ${known.split_group_id}
+            AND status <> 'expire'
+          ORDER BY share_index ASC
+        `;
+        if (existing.length > 0) {
+          return { payments: existing.map(mapPayment), reused: true };
+        }
+      }
+    }
+    const fresh = await readWaitingOrders(
+      input.restaurantId,
+      input.scope,
+      true,
+      tx as unknown as typeof sql,
+    );
+    if ("error" in fresh) return fresh;
+    const ids = orderIdsOf(fresh.orders);
+    await tx`
+      UPDATE bill_payments
+      SET status = 'expire', updated_at = now()
+      WHERE restaurant_id = ${input.restaurantId}
+        AND status = 'en_attente'
+        AND split_group_id IS NULL
+        AND stripe_checkout_session_id IS NULL
+        AND created_at < now() - interval '2 minutes'
+        AND order_ids && ${tx.array(ids)}
+    `;
+    const paymentRows = await tx<PaymentRow[]>`
+      SELECT * FROM bill_payments
+      WHERE restaurant_id = ${input.restaurantId}
+        AND status IN ('en_attente', 'paye', 'echec')
+        AND order_ids && ${tx.array(ids)}
+      FOR UPDATE
+    `;
+    const plan = planSplitShares({
+      orders: fresh.orders.map(mapBillOrder),
+      payments: paymentRows.map(mapPayment).map(toBillPaymentInput),
+      request: input.request,
+      now: input.now,
+    });
+    if ("error" in plan) return plan;
+    const groupId = createId();
+    const inserted: StoredBillPayment[] = [];
+    for (const share of plan.shares) {
+      const id = createId();
+      const orderIds = [...new Set(share.allocations.map((allocation) => allocation.orderId))];
+      const [row] = await tx<PaymentRow[]>`
+        INSERT INTO bill_payments (
+          id, restaurant_id, table_id, table_name, amount, tip, status, share_kind,
+          equal_parts, allocations, tip_by_order, order_ids, client_token,
+          split_group_id, share_index
+        ) VALUES (
+          ${id}, ${input.restaurantId}, ${tableId}, ${fresh.orders[0].table_name},
+          ${euros(share.amountCents)}::numeric, 0,
+          'en_attente', ${share.shareKind}, ${share.equalParts},
+          ${tx.json(share.allocations)}, ${tx.json([])},
+          ${tx.array(orderIds)}, ${share.shareIndex === 0 ? input.clientToken : null},
+          ${groupId}, ${share.shareIndex}
+        )
+        RETURNING *
+      `;
+      inserted.push(mapPayment(row));
+    }
+    return { payments: inserted, reused: false };
+  });
+}
+
+export async function listSplitGroup(
+  restaurantId: string,
+  groupId: string,
+): Promise<StoredBillPayment[]> {
+  await ensureSchema();
+  const rows = await sql<PaymentRow[]>`
+    SELECT * FROM bill_payments
+    WHERE restaurant_id = ${restaurantId}
+      AND split_group_id = ${groupId}
+    ORDER BY share_index ASC
+  `;
+  return rows.map(mapPayment);
+}
+
+/**
+ * Un partage annoncé sans paiement, ou une part échouée, reste dû le temps
+ * de l'addition (douze heures). Au-delà, les centimes redeviennent libres.
+ */
+export async function releaseAbandonedSplitShares(
+  restaurantId: string,
+  orderIds: string[] | null,
+): Promise<void> {
+  await ensureSchema();
+  if (orderIds && orderIds.length === 0) return;
+  if (orderIds) {
+    await sql`
+      UPDATE bill_payments
+      SET status = 'expire', updated_at = now()
+      WHERE restaurant_id = ${restaurantId}
+        AND split_group_id IS NOT NULL
+        AND status = 'en_attente'
+        AND stripe_checkout_session_id IS NULL
+        AND created_at < now() - (${TABLE_BILL_WINDOW_HOURS} * interval '1 hour')
+        AND order_ids && ${sql.array(orderIds)}
+    `;
+    await sql`
+      UPDATE bill_payments
+      SET status = 'expire', updated_at = now()
+      WHERE restaurant_id = ${restaurantId}
+        AND split_group_id IS NOT NULL
+        AND status = 'echec'
+        AND updated_at < now() - (${TABLE_BILL_WINDOW_HOURS} * interval '1 hour')
+        AND order_ids && ${sql.array(orderIds)}
+    `;
+    return;
+  }
+  await sql`
+    UPDATE bill_payments
+    SET status = 'expire', updated_at = now()
+    WHERE restaurant_id = ${restaurantId}
+      AND split_group_id IS NOT NULL
+      AND status = 'en_attente'
+      AND stripe_checkout_session_id IS NULL
+      AND created_at < now() - (${TABLE_BILL_WINDOW_HOURS} * interval '1 hour')
+  `;
+  await sql`
+    UPDATE bill_payments
+    SET status = 'expire', updated_at = now()
+    WHERE restaurant_id = ${restaurantId}
+      AND split_group_id IS NOT NULL
+      AND status = 'echec'
+      AND updated_at < now() - (${TABLE_BILL_WINDOW_HOURS} * interval '1 hour')
+  `;
+}
+
+export async function listOpenBillShares(restaurantId: string): Promise<StoredBillPayment[]> {
+  await ensureSchema();
+  await releaseAbandonedSplitShares(restaurantId, null);
+  const rows = await sql<PaymentRow[]>`
+    SELECT * FROM bill_payments AS payments
+    WHERE payments.restaurant_id = ${restaurantId}
+      AND payments.status IN ('en_attente', 'paye', 'echec')
+      AND EXISTS (
+        SELECT 1 FROM orders
+        WHERE orders.restaurant_id = payments.restaurant_id
+          AND orders.payment_status = 'en_attente'
+          AND payments.order_ids && ARRAY[orders.id]
+      )
+    ORDER BY payments.created_at ASC
+  `;
+  return rows.map(mapPayment);
 }
 
 async function readWaitingOrders(
@@ -436,15 +625,103 @@ export async function attachBillSession(
   restaurantId: string,
   paymentId: string,
   sessionId: string,
-): Promise<void> {
+): Promise<boolean> {
   await ensureSchema();
-  await sql`
+  const rows = await sql<{ id: string }[]>`
     UPDATE bill_payments
     SET stripe_checkout_session_id = ${sessionId}, updated_at = now()
     WHERE id = ${paymentId}
       AND restaurant_id = ${restaurantId}
-      AND stripe_checkout_session_id IS NULL
+      AND status IN ('en_attente', 'echec')
+      AND (
+        stripe_checkout_session_id IS NULL
+        OR stripe_checkout_session_id = ${sessionId}
+      )
+    RETURNING id
   `;
+  return Boolean(rows[0]);
+}
+
+/**
+ * Remplace la session Stripe d'une part échouée. L'ancienne session ne peut
+ * plus encaisser : la nouvelle clé d'idempotence en dépend.
+ */
+export async function replaceBillSession(
+  restaurantId: string,
+  paymentId: string,
+  previousSessionId: string,
+  sessionId: string,
+): Promise<boolean> {
+  await ensureSchema();
+  const rows = await sql<{ id: string }[]>`
+    UPDATE bill_payments
+    SET stripe_checkout_session_id = ${sessionId},
+        status = 'en_attente',
+        updated_at = now()
+    WHERE id = ${paymentId}
+      AND restaurant_id = ${restaurantId}
+      AND status IN ('en_attente', 'echec')
+      AND (
+        stripe_checkout_session_id IS NULL
+        OR stripe_checkout_session_id = ${previousSessionId}
+        OR stripe_checkout_session_id = ${sessionId}
+      )
+    RETURNING id
+  `;
+  return Boolean(rows[0]);
+}
+
+/** Pourboire choisi par celui qui paie cette part, avant l'ouverture de Stripe. */
+export async function setBillPaymentTip(
+  restaurantId: string,
+  paymentId: string,
+  tipCents: number,
+  tipByOrder: TipShare[],
+  previousSessionId: string | null,
+): Promise<StoredBillPayment | null> {
+  await ensureSchema();
+  const rows = await sql<PaymentRow[]>`
+    UPDATE bill_payments
+    SET tip = ${euros(tipCents)}::numeric,
+        tip_by_order = ${sql.json(tipByOrder)},
+        updated_at = now()
+    WHERE id = ${paymentId}
+      AND restaurant_id = ${restaurantId}
+      AND status IN ('en_attente', 'echec')
+      AND (
+        stripe_checkout_session_id IS NULL
+        OR stripe_checkout_session_id = ${previousSessionId}
+      )
+    RETURNING *
+  `;
+  return rows[0] ? mapPayment(rows[0]) : null;
+}
+
+/** Carte refusée ou session close : la part reste due, elle n'est pas libérée. */
+export async function markBillShareFailed(restaurantId: string, paymentId: string): Promise<void> {
+  await ensureSchema();
+  await sql`
+    UPDATE bill_payments
+    SET status = 'echec', updated_at = now()
+    WHERE id = ${paymentId}
+      AND restaurant_id = ${restaurantId}
+      AND status = 'en_attente'
+      AND split_group_id IS NOT NULL
+  `;
+}
+
+/** Libère une part non payée (annulation, ou abandon au-delà de la fenêtre de l'addition). */
+export async function releaseBillShare(restaurantId: string, paymentId: string): Promise<boolean> {
+  await ensureSchema();
+  const rows = await sql<{ id: string }[]>`
+    UPDATE bill_payments
+    SET status = 'expire', updated_at = now()
+    WHERE id = ${paymentId}
+      AND restaurant_id = ${restaurantId}
+      AND status IN ('en_attente', 'echec')
+    RETURNING id
+  `;
+  return Boolean(rows[0]);
 }
 
 export async function expireBillPayment(restaurantId: string, paymentId: string): Promise<void> {
@@ -515,7 +792,7 @@ export async function markBillPaymentPaid(input: {
         updated_at = now()
       WHERE id = ${payment.id}
         AND restaurant_id = ${input.restaurantId}
-        AND status IN ('en_attente', 'expire')
+        AND status IN ('en_attente', 'expire', 'echec')
       RETURNING id
     `;
     if (!updated[0]) return { applied: false as const };
@@ -589,7 +866,7 @@ async function allocationsConflict(
     SELECT * FROM bill_payments
     WHERE restaurant_id = ${restaurantId}
       AND id <> ${payment.id}
-      AND status IN ('en_attente', 'paye')
+      AND status IN ('en_attente', 'paye', 'echec')
       AND order_ids && ${tx.array(payment.orderIds)}
     FOR UPDATE
   `;
@@ -652,7 +929,7 @@ export async function sweepAbandonedOnlineOrders(restaurantId: string): Promise<
       AND NOT EXISTS (
         SELECT 1 FROM bill_payments
         WHERE bill_payments.restaurant_id = orders.restaurant_id
-          AND bill_payments.status IN ('en_attente', 'paye')
+          AND bill_payments.status IN ('en_attente', 'paye', 'echec')
           AND bill_payments.order_ids && ARRAY[orders.id]
       )
   `;

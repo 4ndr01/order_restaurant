@@ -30,7 +30,7 @@ export const WEBHOOK_PROCESSING_STALE_MS = 2 * 60 * 1000;
 /** Commandes payées encore montrées sur l'addition de la table. */
 export const TABLE_BILL_WINDOW_HOURS = 12;
 
-export type ShareKind = "full" | "equal" | "items";
+export type ShareKind = "full" | "equal" | "items" | "amounts";
 
 export type Allocation = {
   orderId: string;
@@ -67,7 +67,7 @@ export type BillOrderInput = {
 };
 
 export type BillPaymentInput = {
-  status: "en_attente" | "paye" | "expire";
+  status: "en_attente" | "paye" | "expire" | "echec";
   amountCents: number;
   tipCents: number;
   allocations: Allocation[];
@@ -75,6 +75,12 @@ export type BillPaymentInput = {
   refundedOrderIds: string[];
   sessionId: string | null;
   createdAtMs: number;
+  /**
+   * Part d'un partage annoncé (toutes les parts créées ensemble).
+   * Absent sur un paiement lancé seul : le délai court de deux minutes
+   * s'applique alors pour libérer une réservation sans page Stripe.
+   */
+  splitGroupId?: string | null;
 };
 
 export type ShareRequest =
@@ -237,6 +243,7 @@ export function resolveTip(input: {
 }
 
 export function holdWithoutSessionIsStale(payment: BillPaymentInput, now: number): boolean {
+  if (payment.splitGroupId) return false;
   return (
     payment.status === "en_attente" &&
     !payment.sessionId &&
@@ -248,6 +255,7 @@ function activePayments(payments: BillPaymentInput[], now: number): BillPaymentI
   return payments.filter(
     (payment) =>
       payment.status === "paye" ||
+      payment.status === "echec" ||
       (payment.status === "en_attente" && !holdWithoutSessionIsStale(payment, now)),
   );
 }
@@ -350,7 +358,7 @@ export function maxEqualParts(available: number, unpaid = available): number {
   return max;
 }
 
-function allocateAmount(lines: OpenLine[], amountCents: number): Allocation[] | { error: string } {
+export function allocateAmount(lines: OpenLine[], amountCents: number): Allocation[] | { error: string } {
   if (amountCents < MIN_CHARGE_CENTS) {
     return { error: "Le paiement en ligne demande au moins 0,50 €." };
   }

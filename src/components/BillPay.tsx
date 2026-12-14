@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import BillSplit from "@/components/BillSplit";
 import GoogleReviewPrompt from "@/components/GoogleReviewPrompt";
 import {
   MAX_EQUAL_PARTS,
@@ -12,12 +13,17 @@ import {
   type PublicBill,
   type TipPercent,
 } from "@/lib/bill";
+import type { PublicShare } from "@/lib/bill-split";
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
 import { LIVE_POLL_MS } from "@/lib/live-poll";
 import { MENU_COPY, displayBillError, fill, type MenuCopy, type MenuLocale } from "@/lib/menu-locale";
 
-type BillResponse = PublicBill & { otherOpenOrders: number; googleReviewUrl?: string | null };
+type BillResponse = PublicBill & {
+  otherOpenOrders: number;
+  googleReviewUrl?: string | null;
+  shares?: PublicShare[];
+};
 
 type Mode = "full" | "items" | "equal";
 
@@ -428,6 +434,19 @@ export default function BillPay({
           )}
         </>
       )}
+
+      <BillSplit
+        restaurantSlug={restaurantSlug}
+        scope={scope}
+        locale={locale}
+        remainingCents={bill.remainingCents}
+        shares={bill.shares ?? []}
+        legacyCheckout={bill.legacyCheckout}
+        tipsEnabled={bill.tipsEnabled}
+        tipPercent={bill.tipsEnabled && tipChoice !== "custom" ? tipChoice : null}
+        tipCustomCents={bill.tipsEnabled && tipChoice === "custom" ? customCents : null}
+        onUpdated={setBill}
+      />
 
       {payError && <p className="mt-3 text-sm text-red-600">{displayBillError(payError, locale)}</p>}
 

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import GoogleReviewsSettings from "@/components/GoogleReviewsSettings";
+import BillSharesPanel from "@/components/BillSharesPanel";
 import PartialPayments from "@/components/PartialPayments";
 import ServiceControls from "@/components/ServiceControls";
 import TeamAccess from "@/components/TeamAccess";
@@ -140,6 +141,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
       )}
 
       <PartialPayments orders={partials} />
+      <BillSharesPanel />
 
       <TeamAccess
         teamUrl={`${resolveBaseUrl(requestHeaders)}/r/${slug}/equipe`}

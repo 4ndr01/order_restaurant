@@ -414,6 +414,18 @@ async function migrate(): Promise<void> {
     CREATE INDEX IF NOT EXISTS bill_payments_order_ids_idx
       ON bill_payments USING gin (order_ids)
   `;
+  // Partage annoncé : les parts d'une même addition se retrouvent par groupe.
+  // Les lignes déjà là restent sans groupe (part payée seule).
+  await sql`
+    ALTER TABLE bill_payments
+      ADD COLUMN IF NOT EXISTS split_group_id text,
+      ADD COLUMN IF NOT EXISTS share_index integer
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS bill_payments_split_group_idx
+      ON bill_payments (restaurant_id, split_group_id)
+      WHERE split_group_id IS NOT NULL
+  `;
   await sql`
     CREATE TABLE IF NOT EXISTS stripe_webhook_events (
       event_id text PRIMARY KEY,
