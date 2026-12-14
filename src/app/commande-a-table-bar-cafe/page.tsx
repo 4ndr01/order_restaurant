@@ -15,8 +15,8 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const title = `Bar et café : commandez sans application, essai ${TRIAL_DAYS} jours`;
-const description = `QR au comptoir, sans application. Horaires qui peuvent passer minuit. ${PRICE} après ${TRIAL_DAYS} jours d'essai. Essayez sans carte.`;
+const title = "Commande QR code bar café, sans application | We Good Kim";
+const description = `Commandez au comptoir sans application. Le QR code ouvre la carte, même après minuit. Essai ${TRIAL_DAYS} jours sans carte, puis ${PRICE}.`;
 
 export const metadata: Metadata = publicPageMetadata({
   title,
