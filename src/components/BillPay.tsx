@@ -17,7 +17,7 @@ import type { PublicShare } from "@/lib/bill-split";
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
 import { LIVE_POLL_MS } from "@/lib/live-poll";
-import { MENU_COPY, displayBillError, fill, type MenuCopy, type MenuLocale } from "@/lib/menu-locale";
+import { MENU_COPY, displayBillError, fill, withMenuLang, type MenuCopy, type MenuLocale } from "@/lib/menu-locale";
 
 type BillResponse = PublicBill & {
   otherOpenOrders: number;
@@ -54,6 +54,7 @@ export default function BillPay({
   const [parts, setParts] = useState(2);
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [tipChoice, setTipChoice] = useState<TipPercent | "custom">(0);
+  const [tipExplicit, setTipExplicit] = useState(false);
   const [customTip, setCustomTip] = useState("");
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -347,6 +348,7 @@ export default function BillPay({
                       aria-pressed={selected}
                       onClick={() => {
                         clientToken.current = null;
+                        setTipExplicit(true);
                         setTipChoice(percent);
                       }}
                       className={`min-h-14 rounded-2xl px-2 py-2 text-sm font-semibold ${
@@ -369,6 +371,7 @@ export default function BillPay({
                   aria-pressed={tipChoice === "custom"}
                   onClick={() => {
                     clientToken.current = null;
+                    setTipExplicit(true);
                     setTipChoice("custom");
                   }}
                   className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
@@ -382,6 +385,7 @@ export default function BillPay({
                   aria-pressed={tipChoice === 0}
                   onClick={() => {
                     clientToken.current = null;
+                    setTipExplicit(true);
                     setTipChoice(0);
                   }}
                   className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
@@ -399,6 +403,7 @@ export default function BillPay({
                     value={customTip}
                     onChange={(event) => {
                       clientToken.current = null;
+                      setTipExplicit(true);
                       setCustomTip(event.target.value);
                     }}
                     placeholder="2,00"
@@ -445,6 +450,7 @@ export default function BillPay({
         tipsEnabled={bill.tipsEnabled}
         tipPercent={bill.tipsEnabled && tipChoice !== "custom" ? tipChoice : null}
         tipCustomCents={bill.tipsEnabled && tipChoice === "custom" ? customCents : null}
+        tipExplicit={tipExplicit}
         onUpdated={setBill}
       />
 
@@ -463,7 +469,7 @@ export default function BillPay({
 
       {"orderId" in scope && bill.tableId && bill.otherOpenOrders > 0 && (
         <Link
-          href={`/r/${restaurantSlug}/table/${bill.tableId}/addition`}
+          href={withMenuLang(`/r/${restaurantSlug}/table/${bill.tableId}/addition`, locale)}
           className="mt-4 inline-block font-semibold text-brand underline"
         >
           {copy.payWithTable}

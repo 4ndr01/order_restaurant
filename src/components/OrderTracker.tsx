@@ -7,7 +7,7 @@ import GoogleReviewPrompt from "@/components/GoogleReviewPrompt";
 import { api } from "@/lib/client";
 import { formatPrice, formatTime } from "@/lib/format";
 import { LIVE_POLL_MS, orderNeedsLiveUpdates } from "@/lib/live-poll";
-import { MENU_COPY, fill, type MenuLocale } from "@/lib/menu-locale";
+import { MENU_COPY, fill, withMenuLang, type MenuLocale } from "@/lib/menu-locale";
 import { optionsLabel } from "@/lib/menu-options";
 import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
 
@@ -100,7 +100,7 @@ export default function OrderTracker({
       <main className="mx-auto w-full max-w-md px-5 py-16 text-center">
         <p className="text-lg font-medium">Commande introuvable</p>
         <p className="mt-2 text-sm text-muted">{error}</p>
-        <Link href={`/r/${restaurantSlug}/menu`} className="mt-6 inline-block text-brand underline">
+        <Link href={withMenuLang(`/r/${restaurantSlug}/menu`, locale)} className="mt-6 inline-block text-brand underline">
           Retour au menu
         </Link>
       </main>
@@ -111,9 +111,10 @@ export default function OrderTracker({
     return <main className="px-5 py-16 text-center text-muted">Chargement…</main>;
   }
 
-  const menuHref = order.tableId
-    ? `/r/${restaurantSlug}/table/${order.tableId}`
-    : `/r/${restaurantSlug}/menu`;
+  const menuHref = withMenuLang(
+    order.tableId ? `/r/${restaurantSlug}/table/${order.tableId}` : `/r/${restaurantSlug}/menu`,
+    locale,
+  );
 
   if (order.paymentStatus === "en_attente" || order.paymentStatus === "expire") {
     const expired = order.paymentStatus === "expire";
@@ -236,7 +237,7 @@ export default function OrderTracker({
         </Link>
         {order.tableId && order.paymentStatus === "paye" && (
           <Link
-            href={`/r/${restaurantSlug}/table/${order.tableId}/addition`}
+            href={withMenuLang(`/r/${restaurantSlug}/table/${order.tableId}/addition`, locale)}
             className="inline-block rounded-full bg-surface px-5 py-3 font-semibold transition hover:bg-brand-soft hover:text-brand"
           >
             {copy.tableBill}

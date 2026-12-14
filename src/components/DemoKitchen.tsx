@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import DemoTour, { RestartDemoTour } from "@/components/DemoTour";
 import { api } from "@/lib/client";
-import { fill, MENU_COPY, type MenuLocale } from "@/lib/menu-locale";
+import { fill, MENU_COPY, withMenuLang, type MenuLocale } from "@/lib/menu-locale";
 import { TRIAL_PERIOD_DAYS } from "@/lib/plans";
 import { formatPrice, formatTime, minutesSince } from "@/lib/format";
 import { optionsLabel } from "@/lib/menu-options";
@@ -91,7 +91,7 @@ export default function DemoKitchen({
         </div>
         <div className="flex flex-col items-start gap-2">
           <Link
-            href={`/r/${slug}/menu`}
+            href={withMenuLang(`/r/${slug}/menu`, locale)}
             className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white"
           >
             Ouvrir la carte

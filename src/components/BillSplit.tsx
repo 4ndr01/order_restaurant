@@ -2,115 +2,16 @@
 
 import { useRef, useState } from "react";
 import { MAX_EQUAL_PARTS, resolveTip, type PublicBill } from "@/lib/bill";
-import { splitCustomAmounts, splitEqualAmounts, type PublicShare } from "@/lib/bill-split";
+import { shareStatusLabel, splitCustomAmounts, splitEqualAmounts, type PublicShare } from "@/lib/bill-split";
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
-import { MENU_COPY, displayBillError, type MenuLocale } from "@/lib/menu-locale";
+import { MENU_COPY, displayBillError, fill, type MenuLocale } from "@/lib/menu-locale";
 
 type BillPayload = PublicBill & {
   otherOpenOrders: number;
   googleReviewUrl?: string | null;
   shares?: PublicShare[];
 };
-
-const COPY = {
-  fr: {
-    title: "Répartir l'addition",
-    intro: "Tout le monde voit ce qu'il doit. Chacun paie sa part, avec son propre pourboire.",
-    equal: "Parts égales",
-    amounts: "Montants",
-    people: "Personnes",
-    fewer: "Moins de personnes",
-    more: "Plus de personnes",
-    person: "Personne {n}",
-    rest: "Le reste",
-    recap: "Chacun doit",
-    create: "Créer les parts",
-    creating: "Création…",
-    pay: "Payer",
-    retry: "Réessayer",
-    cancel: "Annuler le partage",
-    cancelling: "Annulation…",
-    paid: "Payée",
-    pending: "En attente",
-    failed: "Échouée",
-    part: "Part {n}/{total}",
-    amount: "Montant en euros",
-    invalid: "Montant invalide.",
-  },
-  en: {
-    title: "Split the bill",
-    intro: "Everyone sees what they owe. Each person pays their share, with their own tip.",
-    equal: "Equal shares",
-    amounts: "Amounts",
-    people: "People",
-    fewer: "Fewer people",
-    more: "More people",
-    person: "Person {n}",
-    rest: "The rest",
-    recap: "Each person owes",
-    create: "Create the shares",
-    creating: "Creating…",
-    pay: "Pay",
-    retry: "Try again",
-    cancel: "Cancel the split",
-    cancelling: "Cancelling…",
-    paid: "Paid",
-    pending: "Pending",
-    failed: "Failed",
-    part: "Share {n}/{total}",
-    amount: "Amount in euros",
-    invalid: "Invalid amount.",
-  },
-  es: {
-    title: "Dividir la cuenta",
-    intro: "Cada uno ve lo que debe. Cada persona paga su parte, con su propia propina.",
-    equal: "Partes iguales",
-    amounts: "Importes",
-    people: "Personas",
-    fewer: "Menos personas",
-    more: "Más personas",
-    person: "Persona {n}",
-    rest: "El resto",
-    recap: "Cada uno debe",
-    create: "Crear las partes",
-    creating: "Creando…",
-    pay: "Pagar",
-    retry: "Reintentar",
-    cancel: "Anular el reparto",
-    cancelling: "Anulando…",
-    paid: "Pagada",
-    pending: "Pendiente",
-    failed: "Fallida",
-    part: "Parte {n}/{total}",
-    amount: "Importe en euros",
-    invalid: "Importe no válido.",
-  },
-  de: {
-    title: "Rechnung teilen",
-    intro: "Jede Person sieht, was sie schuldet. Jede zahlt ihren Teil, mit eigenem Trinkgeld.",
-    equal: "Gleiche Teile",
-    amounts: "Beträge",
-    people: "Personen",
-    fewer: "Weniger Personen",
-    more: "Mehr Personen",
-    person: "Person {n}",
-    rest: "Der Rest",
-    recap: "Jede Person zahlt",
-    create: "Teile anlegen",
-    creating: "Wird angelegt…",
-    pay: "Zahlen",
-    retry: "Erneut versuchen",
-    cancel: "Teilung abbrechen",
-    cancelling: "Wird abgebrochen…",
-    paid: "Bezahlt",
-    pending: "Offen",
-    failed: "Fehlgeschlagen",
-    part: "Teil {n}/{total}",
-    amount: "Betrag in Euro",
-    invalid: "Ungültiger Betrag.",
-  },
-} as const;
 
 function money(cents: number): string {
   return formatPrice(cents / 100);
@@ -127,12 +28,6 @@ function token(): string {
   return `split${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
-function statusLabel(status: PublicShare["status"], copy: (typeof COPY)[MenuLocale]): string {
-  if (status === "paye") return copy.paid;
-  if (status === "echec") return copy.failed;
-  return copy.pending;
-}
-
 export default function BillSplit({
   restaurantSlug,
   scope,
@@ -143,6 +38,7 @@ export default function BillSplit({
   tipsEnabled,
   tipPercent,
   tipCustomCents,
+  tipExplicit = false,
   onUpdated,
 }: {
   restaurantSlug: string;
@@ -154,9 +50,11 @@ export default function BillSplit({
   tipsEnabled: boolean;
   tipPercent: number | null;
   tipCustomCents: number | null;
+  /** Vrai seulement si le client a touché le pourboire sur cet écran. */
+  tipExplicit?: boolean;
   onUpdated: (bill: BillPayload) => void;
 }) {
-  const copy = COPY[locale];
+  const copy = MENU_COPY[locale];
   const [mode, setMode] = useState<"equal" | "amounts">("equal");
   const [parts, setParts] = useState(2);
   const [heads, setHeads] = useState<string[]>([""]);
@@ -223,13 +121,18 @@ export default function BillSplit({
     setBusy("pay");
     setError(null);
     try {
+      const body: { paymentId: string; tipPercent?: number | null; tipCents?: number | null } = {
+        paymentId: share.id,
+      };
+      // Une relance sans nouveau choix garde le pourboire déjà enregistré.
+      // Le sélecteur repart sur « sans pourboire » : l'envoyer écraserait le montant.
+      if (tipsEnabled && (share.status !== "echec" || tipExplicit)) {
+        body.tipPercent = tipPercent;
+        body.tipCents = tipCustomCents;
+      }
       const result = await api<{ checkoutUrl?: string }>(`/api/r/${restaurantSlug}/addition/part`, {
         method: "POST",
-        body: JSON.stringify({
-          paymentId: share.id,
-          tipPercent: tipsEnabled ? tipPercent : null,
-          tipCents: tipsEnabled ? tipCustomCents : null,
-        }),
+        body: JSON.stringify(body),
       });
       if (result.checkoutUrl) {
         window.location.assign(result.checkoutUrl);
@@ -268,8 +171,8 @@ export default function BillSplit({
 
   return (
     <section className="card-float mt-4 rounded-3xl bg-surface p-5">
-      <h2 className="font-bold">{copy.title}</h2>
-      <p className="mt-1 text-sm text-muted">{copy.intro}</p>
+      <h2 className="font-bold">{copy.splitTitle}</h2>
+      <p className="mt-1 text-sm text-muted">{copy.splitIntro}</p>
 
       {[...groups.values()].map((group) => {
         const groupId = group[0]?.groupId;
@@ -277,7 +180,7 @@ export default function BillSplit({
         return (
           <div key={groupId ?? group[0]?.id} className="mt-4">
             <p className="text-sm text-muted">
-              {copy.recap} · {money(owed)}
+              {copy.splitRecap} · {money(owed)}
             </p>
             <ul className="mt-2 space-y-2">
               {group.map((share) => {
@@ -288,19 +191,20 @@ export default function BillSplit({
                   customCents: tipCustomCents,
                 });
                 const extra = "tipCents" in tip ? tip.tipCents : 0;
+                const chargeTip = share.status === "echec" && !tipExplicit ? share.tipCents : extra;
                 const n = (share.index ?? 0) + 1;
                 const total = share.parts ?? group.length;
                 return (
                   <li key={share.id} className="flex items-center justify-between gap-3">
                     <span>
                       <span className="font-medium">
-                        {copy.part.replace("{n}", String(n)).replace("{total}", String(total))}
+                        {fill(copy.splitPart, { n, total })}
                       </span>
                       <span className="mt-0.5 block text-sm text-muted">
                         {money(share.amountCents)}
                         {share.tipCents > 0 ? ` · ${money(share.tipCents)}` : ""}
                         {" · "}
-                        {statusLabel(share.status, copy)}
+                        {shareStatusLabel(share.status, locale)}
                       </span>
                     </span>
                     {share.status !== "paye" && (
@@ -311,9 +215,11 @@ export default function BillSplit({
                         className="min-h-11 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
                       >
                         {busy === "pay"
-                          ? MENU_COPY[locale].openingPayment
+                          ? copy.openingPayment
                           : share.status === "echec"
-                            ? copy.retry
+                            ? chargeTip > 0
+                              ? `${copy.splitRetry} · ${money(share.amountCents + chargeTip)}`
+                              : copy.splitRetry
                             : extra > 0
                               ? `${copy.pay} · ${money(share.amountCents + extra)}`
                               : copy.pay}
@@ -330,7 +236,7 @@ export default function BillSplit({
                 onClick={() => cancelGroup(groupId)}
                 className="mt-3 min-h-11 text-sm font-medium text-muted underline disabled:opacity-50"
               >
-                {busy === "cancel" ? copy.cancelling : copy.cancel}
+                {busy === "cancel" ? copy.splitCancelling : copy.splitCancel}
               </button>
             )}
           </div>
@@ -339,11 +245,11 @@ export default function BillSplit({
 
       {!open && !legacyCheckout && remainingCents >= 100 && (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={copy.title}>
+          <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={copy.splitTitle}>
             {(
               [
-                ["equal", copy.equal],
-                ["amounts", copy.amounts],
+                ["equal", copy.payEqual],
+                ["amounts", copy.splitAmounts],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -367,12 +273,12 @@ export default function BillSplit({
           {mode === "equal" ? (
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-sm">
-                {copy.people} · {Math.min(parts, Math.max(maxPeople, 2))}
+                {copy.splitPeople} · {Math.min(parts, Math.max(maxPeople, 2))}
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label={copy.fewer}
+                  aria-label={copy.splitFewer}
                   onClick={() => setParts((current) => Math.max(2, current - 1))}
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft font-bold text-brand"
                 >
@@ -380,7 +286,7 @@ export default function BillSplit({
                 </button>
                 <button
                   type="button"
-                  aria-label={copy.more}
+                  aria-label={copy.splitMore}
                   disabled={parts >= Math.min(maxPeople, MAX_EQUAL_PARTS)}
                   onClick={() => setParts((current) => Math.min(maxPeople, current + 1))}
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft font-bold text-brand disabled:opacity-40"
@@ -394,7 +300,7 @@ export default function BillSplit({
               {heads.map((value, index) => (
                 <li key={index}>
                   <label className="block text-sm">
-                    <span className="text-muted">{copy.person.replace("{n}", String(index + 1))}</span>
+                    <span className="text-muted">{fill(copy.splitPerson, { n: index + 1 })}</span>
                     <input
                       inputMode="decimal"
                       value={value}
@@ -411,7 +317,7 @@ export default function BillSplit({
               ))}
               <li className="flex items-center justify-between gap-3 text-sm">
                 <span>
-                  {copy.person.replace("{n}", String(heads.length + 1))} · {copy.rest}
+                  {fill(copy.splitPerson, { n: heads.length + 1 })} · {copy.splitRemainder}
                 </span>
                 <span className="font-semibold">
                   {custom && !("error" in custom) ? money(custom.amounts.at(-1) ?? 0) : "—"}
@@ -420,7 +326,7 @@ export default function BillSplit({
               <li className="flex gap-2">
                 <button
                   type="button"
-                  aria-label={copy.fewer}
+                  aria-label={copy.splitFewer}
                   disabled={heads.length <= 1}
                   onClick={() => {
                     clientToken.current = null;
@@ -432,7 +338,7 @@ export default function BillSplit({
                 </button>
                 <button
                   type="button"
-                  aria-label={copy.more}
+                  aria-label={copy.splitMore}
                   disabled={heads.length + 1 >= maxPeople}
                   onClick={() => {
                     clientToken.current = null;
@@ -450,7 +356,7 @@ export default function BillSplit({
             <ul className="mt-4 space-y-1 text-sm">
               {preview.amounts.map((amount, index) => (
                 <li key={index} className="flex justify-between gap-3">
-                  <span>{copy.person.replace("{n}", String(index + 1))}</span>
+                  <span>{fill(copy.splitPerson, { n: index + 1 })}</span>
                   <span className="font-semibold">{money(amount)}</span>
                 </li>
               ))}
@@ -463,10 +369,10 @@ export default function BillSplit({
             disabled={busy !== null || !preview || "error" in preview || (mode === "amounts" && custom == null)}
             className="mt-4 min-h-12 w-full rounded-full bg-brand px-5 font-semibold text-white disabled:opacity-50"
           >
-            {busy === "create" ? copy.creating : copy.create}
+            {busy === "create" ? copy.splitCreating : copy.splitCreate}
           </button>
           {mode === "amounts" && heads.some((value) => value.trim() !== "" && parseEuroCents(value) == null) && (
-            <p className="mt-2 text-sm text-red-600">{copy.invalid}</p>
+            <p className="mt-2 text-sm text-red-600">{copy.splitInvalid}</p>
           )}
           {preview && "error" in preview && (mode === "equal" || custom) && (
             <p className="mt-2 text-sm text-red-600">{displayBillError(preview.error, locale)}</p>

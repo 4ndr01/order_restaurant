@@ -5,11 +5,14 @@ import {
   billCheckoutLines,
   billIntegrationIdentifier,
   buildPublicBill,
+  collectedTipCents,
   equalShareCents,
   guestOnlinePayment,
   orderIsSettled,
+  orderTipFromPayment,
   planShare,
   refundCentsForOrder,
+  resolveShareTip,
   resolveTip,
   splitTip,
   webhookClaimDecision,
@@ -338,6 +341,75 @@ describe("remboursement et webhooks", () => {
   it("garde le même identifiant Stripe pour un même paiement", () => {
     assert.equal(billIntegrationIdentifier("paiement-1"), billIntegrationIdentifier("paiement-1"));
     assert.match(billIntegrationIdentifier("paiement-1"), /^wegoodkim_bill_[a-z]{8}$/);
+  });
+});
+
+describe("relance d'une part et total des pourboires", () => {
+  it("reprend le pourboire de la tentative échouée, ou celui choisi à la relance", () => {
+    assert.equal(resolveShareTip({ status: "echec", storedTipCents: 137, chosen: null }), 137);
+    assert.equal(
+      resolveShareTip({ status: "echec", storedTipCents: 137, chosen: { tipCents: 0 } }),
+      0,
+    );
+    assert.equal(
+      resolveShareTip({ status: "echec", storedTipCents: 137, chosen: { tipCents: 200 } }),
+      200,
+    );
+    assert.equal(
+      resolveShareTip({ status: "en_attente", storedTipCents: 0, chosen: { tipCents: 273 } }),
+      273,
+    );
+    assert.equal(resolveShareTip({ status: "en_attente", storedTipCents: 137, chosen: null }), 0);
+  });
+
+  it("reconstruit le pourboire d'une commande quand la ventilation a été perdue", () => {
+    const share = payment({
+      status: "paye",
+      tipCents: 137,
+      allocations: [{ orderId: "cmd-1", lineIndex: 0, quantity: 1, amountCents: 2734 }],
+      tipByOrder: [],
+    });
+    assert.equal(orderTipFromPayment(share, "cmd-1"), 137);
+    assert.equal(
+      orderTipFromPayment(
+        {
+          ...share,
+          tipByOrder: [{ orderId: "cmd-1", tipCents: 137 }],
+        },
+        "cmd-1",
+      ),
+      137,
+    );
+  });
+
+  it("additionne les pourboires de toutes les parts payées, y compris après une relance", () => {
+    const orders = [order({ paymentStatus: "paye", tip: 2.73, lines: [{ name: "Menu", unitPrice: 82, quantity: 1 }] })];
+    const payments = [
+      payment({
+        status: "paye",
+        amountCents: 2733,
+        tipCents: 273,
+        allocations: [{ orderId: "cmd-1", lineIndex: 0, quantity: 0, amountCents: 2733 }],
+        tipByOrder: [{ orderId: "cmd-1", tipCents: 273 }],
+      }),
+      payment({
+        status: "paye",
+        amountCents: 2734,
+        tipCents: 137,
+        allocations: [{ orderId: "cmd-1", lineIndex: 0, quantity: 0, amountCents: 2734 }],
+        tipByOrder: [{ orderId: "cmd-1", tipCents: 137 }],
+      }),
+    ];
+    assert.equal(collectedTipCents(orders, payments), 410);
+    const bill = buildPublicBill({
+      tipsEnabled: true,
+      orders,
+      payments,
+      now: NOW,
+    });
+    assert.equal(bill.paidCents, 8200);
+    assert.equal(bill.tipCents, 410);
+    assert.equal(bill.orders[0]?.tipCents, 410);
   });
 });
 

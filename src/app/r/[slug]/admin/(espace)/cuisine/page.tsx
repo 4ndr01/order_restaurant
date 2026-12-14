@@ -18,7 +18,9 @@ export default async function KitchenPage() {
   ]);
   return (
     <>
-    <BillSharesPanel />
+    <div className="mx-auto w-full max-w-5xl px-5">
+      <BillSharesPanel />
+    </div>
     <KitchenBoard
       initialOrders={orders}
       canRefund={session.role === "owner"}

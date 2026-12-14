@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 import { availableCents, openLines, unpaidCents, type BillOrderInput, type BillPaymentInput } from "./bill";
 import {
   groupSharesForDashboard,
+  partitionFloorShares,
   planSplitShares,
   publicSplitShares,
+  shareStatusLabel,
   splitCustomAmounts,
   splitEqualAmounts,
   type ShareView,
@@ -203,5 +205,25 @@ describe("récapitulatif des parts", () => {
     );
     assert.equal(groups[1]?.tableName, "Comptoir");
     assert.equal(groups[1]?.shares[0]?.status, "echec");
+  });
+
+  it("garde les parts d'une table ouverte et range les tables réglées dans l'historique", () => {
+    const openShare = { status: "paye", orderIds: ["cmd-1"] };
+    const waitingShare = { status: "en_attente", orderIds: ["cmd-1"] };
+    const failedShare = { status: "echec", orderIds: ["cmd-1"] };
+    const settled = { status: "paye", orderIds: ["cmd-2"] };
+    const dropped = { status: "expire", orderIds: ["cmd-2"] };
+    const floor = partitionFloorShares(
+      [openShare, waitingShare, failedShare, settled, dropped],
+      new Set(["cmd-1"]),
+    );
+    assert.deepEqual(floor.open.map((share) => share.status), ["paye", "en_attente", "echec"]);
+    assert.deepEqual(floor.history.map((share) => share.status), ["paye"]);
+    assert.equal(shareStatusLabel("paye"), "payée");
+    assert.equal(shareStatusLabel("en_attente"), "en attente");
+    assert.equal(shareStatusLabel("echec"), "échec");
+    assert.equal(shareStatusLabel("echec", "en"), "Failed");
+    assert.equal(shareStatusLabel("paye", "es"), "Pagada");
+    assert.equal(shareStatusLabel("en_attente", "de"), "Offen");
   });
 });

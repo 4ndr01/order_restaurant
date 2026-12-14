@@ -48,15 +48,32 @@ describe("langue de la carte", () => {
     assert.equal("it" in translations, false);
   });
 
-  it("choisit la langue dans l'ordre adresse, cookie, navigateur", () => {
+  it("choisit la langue dans l'ordre adresse, cookie, navigateur, puis le restaurant", () => {
     assert.equal(resolveMenuLocale({ query: "es", cookie: "en", acceptLanguage: "de" }), "es");
     assert.equal(resolveMenuLocale({ query: "xx", cookie: "de" }), "de");
-    assert.equal(
-      resolveMenuLocale({ acceptLanguage: "it;q=1, en;q=0.8, fr;q=0.5" }),
-      "en",
-    );
-    assert.equal(localeFromAcceptLanguage("fr-FR,fr;q=0.9"), "fr");
+    assert.equal(localeFromAcceptLanguage("fr-FR,fr;q=0.9,en;q=0.8"), "fr");
+    assert.equal(localeFromAcceptLanguage("en-US,en;q=0.9"), "en");
+    assert.equal(localeFromAcceptLanguage("es-ES,es;q=0.9"), "es");
+    assert.equal(resolveMenuLocale({ acceptLanguage: "en-US,en;q=0.9" }), "en");
+    // Italien en tête, anglais seulement en repli : pas une préférence claire.
+    assert.equal(localeFromAcceptLanguage("it;q=1, en;q=0.8, fr;q=0.5"), null);
+    assert.equal(resolveMenuLocale({ acceptLanguage: "it;q=1, en;q=0.8, fr;q=0.5" }), "fr");
+    assert.equal(resolveMenuLocale({ acceptLanguage: "*" }), "fr");
     assert.equal(resolveMenuLocale({}), "fr");
+    assert.equal(resolveMenuLocale({ restaurantLocale: "fr", acceptLanguage: "*" }), "fr");
+  });
+
+  it("nomme les statuts de part en français : payée, en attente, échec", () => {
+    assert.equal(MENU_COPY.fr.sharePaid, "payée");
+    assert.equal(MENU_COPY.fr.sharePending, "en attente");
+    assert.equal(MENU_COPY.fr.shareFailed, "échec");
+    assert.equal(MENU_COPY.en.sharePaid, "Paid");
+    assert.equal(MENU_COPY.en.sharePending, "Pending");
+    assert.equal(MENU_COPY.en.shareFailed, "Failed");
+    assert.equal(MENU_COPY.fr.billWithTable, "Addition · {table}");
+    assert.equal(MENU_COPY.fr.payEqual, "Parts égales");
+    assert.notEqual(MENU_COPY.es.shareFailed, MENU_COPY.en.shareFailed);
+    assert.notEqual(MENU_COPY.de.splitTitle, MENU_COPY.en.splitTitle);
   });
 
   it("traduit le pourboire, le partage et le reste à payer", () => {

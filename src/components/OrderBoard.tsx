@@ -18,6 +18,7 @@ import {
   localizedCategory,
   localizedDish,
   menuLangCookie,
+  withMenuLang,
   type MenuCopy,
   type MenuLocale,
 } from "@/lib/menu-locale";
@@ -65,6 +66,7 @@ export default function OrderBoard({
   locale: MenuLocale;
 }) {
   const [locale, setLocale] = useState<MenuLocale>(initialLocale);
+  const [chosenLocale, setChosenLocale] = useState<MenuLocale | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [note, setNote] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -145,16 +147,16 @@ export default function OrderBoard({
 
   function selectLocale(next: MenuLocale) {
     setLocale(next);
+    setChosenLocale(next);
   }
 
   useEffect(() => {
-    document.cookie = menuLangCookie(locale, window.location.protocol === "https:");
+    if (!chosenLocale) return;
+    document.cookie = menuLangCookie(chosenLocale, window.location.protocol === "https:");
     const url = new URL(window.location.href);
-    if (url.searchParams.get("lang") !== locale) {
-      url.searchParams.set("lang", locale);
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-    }
-  }, [locale]);
+    url.searchParams.set("lang", chosenLocale);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [chosenLocale]);
 
   function dishText(item: MenuItem) {
     return localizedDish(item, locale);
@@ -241,7 +243,7 @@ export default function OrderBoard({
             </span>
             {onlinePayment && knownTable && (
               <Link
-                href={`/r/${restaurantSlug}/table/${knownTable.id}/addition`}
+                href={withMenuLang(`/r/${restaurantSlug}/table/${knownTable.id}/addition`, locale)}
                 className="min-h-11 text-sm font-semibold text-brand underline"
               >
                 {copy.billLink}
@@ -286,7 +288,7 @@ export default function OrderBoard({
           <div className="mt-5 rounded-xl border border-brand/15 bg-brand-soft px-4 py-3 text-sm leading-relaxed text-brand">
             <p>
               {demoNotice}{" "}
-              <Link href={`/r/${restaurantSlug}/cuisine`} className="font-semibold underline">
+              <Link href={withMenuLang(`/r/${restaurantSlug}/cuisine`, locale)} className="font-semibold underline">
                 {copy.seeKitchen}
               </Link>
             </p>
