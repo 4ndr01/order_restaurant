@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import GoogleReviewsSettings from "@/components/GoogleReviewsSettings";
 import PartialPayments from "@/components/PartialPayments";
 import ServiceControls from "@/components/ServiceControls";
 import TeamAccess from "@/components/TeamAccess";
 import { orderClosureMessage, orderingRefusal } from "@/lib/access";
+import { placesLookupConfigured } from "@/lib/google-review-send";
 import { getOwnerSession, getTeamAccess } from "@/lib/auth";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { formatPrice, parisDay } from "@/lib/format";
@@ -123,6 +125,19 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
           </Link>
         ))}
       </div>
+
+      {restaurant && (
+        <GoogleReviewsSettings
+          initial={{
+            enabled: restaurant.googleReviewsEnabled,
+            link: restaurant.googleReviewUrl ?? "",
+            city: restaurant.googleReviewCity ?? "",
+            clicks: restaurant.googleReviewClicks,
+            lookupAvailable: placesLookupConfigured(),
+            isDemo: restaurant.isDemo,
+          }}
+        />
+      )}
 
       <PartialPayments orders={partials} />
 

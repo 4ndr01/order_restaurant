@@ -1,3 +1,4 @@
+import { deliverDueReviewInvitations } from "@/lib/google-review-send";
 import { cronSecretMatches, readCronSecret } from "@/lib/trial-email";
 import { deliverDueTrialEmails } from "@/lib/trial-email-send";
 
@@ -27,7 +28,15 @@ export async function POST(request: Request) {
 
   try {
     const report = await deliverDueTrialEmails();
-    return Response.json({ ok: true, ...report });
+    // Même réveil : les invitations d'avis restées en attente partent aussi.
+    // Un échec ici ne masque pas le rapport des emails d'essai.
+    let reviewInvitations: Awaited<ReturnType<typeof deliverDueReviewInvitations>> | null = null;
+    try {
+      reviewInvitations = await deliverDueReviewInvitations();
+    } catch (error) {
+      console.error("Envoi des invitations d'avis impossible:", error);
+    }
+    return Response.json({ ok: true, ...report, reviewInvitations });
   } catch (error) {
     console.error("Envoi des emails de fin d'essai impossible:", error);
     return Response.json({ error: "Envoi impossible." }, { status: 500 });

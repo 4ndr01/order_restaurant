@@ -321,6 +321,43 @@ async function migrate(): Promise<void> {
     ALTER TABLE restaurants
       ADD COLUMN IF NOT EXISTS tips_enabled boolean NOT NULL DEFAULT false
   `;
+  // Avis Google. Colonnes nulles ou à faux par défaut : les restaurants déjà
+  // en base ne changent pas de comportement. Le lien et le Place ID viennent
+  // du restaurateur ; la ville ne sert qu'à une recherche automatique si
+  // GOOGLE_PLACES_API_KEY est définie. Les invitations partent une fois par
+  // paiement, deux minutes après la confirmation Stripe.
+  await sql`
+    ALTER TABLE restaurants
+      ADD COLUMN IF NOT EXISTS google_place_id text,
+      ADD COLUMN IF NOT EXISTS google_review_url text,
+      ADD COLUMN IF NOT EXISTS google_reviews_enabled boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS google_review_clicks integer NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS google_review_city text
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS google_review_invitations (
+      id text PRIMARY KEY,
+      restaurant_id text NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+      payment_key text NOT NULL,
+      customer_email text NOT NULL,
+      review_url text NOT NULL,
+      send_after timestamptz NOT NULL,
+      status text NOT NULL DEFAULT 'pending',
+      claimed_at timestamptz,
+      resend_email_id text,
+      sent_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS google_review_invitations_payment_key_idx
+      ON google_review_invitations (payment_key)
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS google_review_invitations_due_idx
+      ON google_review_invitations (send_after)
+      WHERE status = 'pending'
+  `;
   await sql`
     ALTER TABLE orders
       ADD COLUMN IF NOT EXISTS tip numeric(10, 2) NOT NULL DEFAULT 0,

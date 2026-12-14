@@ -152,6 +152,9 @@ const fr = {
   editOrder: "Modifier ma commande",
   paidOnline: "Payé en ligne",
   orderTotalLine: "Commande n° {reference} · {total}",
+  reviewPromptTitle: "Vous avez apprécié ?",
+  reviewPromptText: "Laissez-nous un avis Google.",
+  reviewPromptAction: "Laisser un avis Google",
   days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"] as [
     string,
     string,
@@ -296,6 +299,9 @@ const en: MenuCopy = {
   editOrder: "Change my order",
   paidOnline: "Paid online",
   orderTotalLine: "Order no. {reference} · {total}",
+  reviewPromptTitle: "Did you enjoy it?",
+  reviewPromptText: "Leave us a Google review.",
+  reviewPromptAction: "Leave a Google review",
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
 };
 
@@ -430,6 +436,9 @@ const es: MenuCopy = {
   editOrder: "Modificar mi pedido",
   paidOnline: "Pagado en línea",
   orderTotalLine: "Pedido n.º {reference} · {total}",
+  reviewPromptTitle: "¿Le ha gustado?",
+  reviewPromptText: "Déjenos una reseña en Google.",
+  reviewPromptAction: "Dejar una reseña en Google",
   days: ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
 };
 
@@ -564,6 +573,9 @@ const de: MenuCopy = {
   editOrder: "Bestellung ändern",
   paidOnline: "Online bezahlt",
   orderTotalLine: "Bestellung Nr. {reference} · {total}",
+  reviewPromptTitle: "Hat es Ihnen geschmeckt?",
+  reviewPromptText: "Hinterlassen Sie uns eine Google-Bewertung.",
+  reviewPromptAction: "Google-Bewertung schreiben",
   days: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
 };
 

@@ -14,6 +14,7 @@ import {
   type BillScope,
 } from "@/lib/bill-store";
 import { resolveBaseUrl } from "@/lib/base-url";
+import { customerReviewUrl } from "@/lib/google-review";
 import { DEMO_COUNTER_MESSAGE } from "@/lib/demo";
 import { OrderingClosedError } from "@/lib/access";
 import { createBillCheckout, syncBillPayments } from "@/lib/payments";
@@ -78,7 +79,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     payments: snapshot.payments.map(toBillPaymentInput),
     now: Date.now(),
   });
-  return Response.json({ ...bill, otherOpenOrders: snapshot.otherOpenOrders });
+  return Response.json({
+    ...bill,
+    otherOpenOrders: snapshot.otherOpenOrders,
+    googleReviewUrl: customerReviewUrl(restaurant),
+  });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {

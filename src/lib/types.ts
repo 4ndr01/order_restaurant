@@ -47,6 +47,16 @@ export type Restaurant = {
    * restaurateur ne l'ouvre pas.
    */
   tipsEnabled: boolean;
+  /** Place ID Google, extrait du lien ou retrouvé par l'API Places. */
+  googlePlaceId: string | null;
+  /** Lien d'avis ouvert par le client. Null tant que rien n'est configuré. */
+  googleReviewUrl: string | null;
+  /** Bouton client et email d'invitation. Coupé par défaut. */
+  googleReviewsEnabled: boolean;
+  /** Clics sur le bouton d'avis, tous services confondus. */
+  googleReviewClicks: number;
+  /** Ville utilisée seulement pour retrouver le lieu si le lien manque. */
+  googleReviewCity: string | null;
 };
 
 export type Category = {

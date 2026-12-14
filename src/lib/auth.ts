@@ -199,6 +199,11 @@ export async function signup(
       openingHours: null,
       isDemo: false,
       tipsEnabled: false,
+      googlePlaceId: null,
+      googleReviewUrl: null,
+      googleReviewsEnabled: false,
+      googleReviewClicks: 0,
+      googleReviewCity: null,
     },
     session,
   };

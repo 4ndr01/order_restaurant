@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BillPay from "@/components/BillPay";
+import GoogleReviewPrompt from "@/components/GoogleReviewPrompt";
 import { api } from "@/lib/client";
 import { formatPrice, formatTime } from "@/lib/format";
 import { LIVE_POLL_MS, orderNeedsLiveUpdates } from "@/lib/live-poll";
 import { MENU_COPY, fill, type MenuLocale } from "@/lib/menu-locale";
 import { optionsLabel } from "@/lib/menu-options";
 import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
+
+type TrackedOrder = Order & { googleReviewUrl?: string | null };
 
 const TIMELINE: OrderStatus[] = ["recue", "en_preparation", "prete", "servie"];
 
@@ -33,7 +36,7 @@ export default function OrderTracker({
   locale?: MenuLocale;
 }) {
   const copy = MENU_COPY[locale];
-  const [order, setOrder] = useState<Order | null>(null);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export default function OrderTracker({
 
     async function refresh() {
       try {
-        const data = await api<Order>(`/api/r/${restaurantSlug}/orders/${orderId}`);
+        const data = await api<TrackedOrder>(`/api/r/${restaurantSlug}/orders/${orderId}`);
         if (!active) return;
         setOrder(data);
         setError(null);
@@ -240,6 +243,14 @@ export default function OrderTracker({
           </Link>
         )}
       </div>
+
+      {order.googleReviewUrl && order.status !== "annulee" && order.paymentStatus !== "rembourse" && (
+        <GoogleReviewPrompt
+          restaurantSlug={restaurantSlug}
+          reviewUrl={order.googleReviewUrl}
+          locale={locale}
+        />
+      )}
     </main>
   );
 }
