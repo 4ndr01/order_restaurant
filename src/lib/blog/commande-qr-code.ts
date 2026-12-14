@@ -36,7 +36,10 @@ export const commandeQrCode = definePost({
       paragraphs: [
         "Six tables d'exemple sont créées, numérotées de Table 1 à Table 6. Renommez-les avec les mots de la salle : Banquette, Terrasse 2, Comptoir, Mezzanine. Ce nom s'affiche en haut du menu du client et sur la commande que la cuisine reçoit. Il n'y a pas de nombre maximum. Il n'y a pas de plan de salle au-delà de ces noms.",
         "Le QR code identifie la table, pas le libellé. Passer « Table 4 » en « Terrasse 2 » au printemps ne demande pas de réimprimer le code déjà posé. Supprimer une table retire cette identification : l'ancien code ouvre encore le menu, et le client doit choisir une table dans la liste. Mieux vaut retirer le carton en même temps.",
-        "Avant le premier service, chaque code se teste sur un téléphone, pas seulement sur l'écran qui a servi à le créer. On vérifie que le bon nom de table apparaît. On réimprime si l'adresse publique du site change, ou si une table déjà en salle a été supprimée. Le guide d'impression détaille ces gestes.",
+        "Avant le premier service, chaque code se teste sur un téléphone, pas seulement sur l'écran qui a servi à le créer. On vérifie que le bon nom de table apparaît. On réimprime si l'adresse publique du site change, ou si une table déjà en salle a été supprimée. Le guide détaille comment mettre en place un QR restaurant : créer le menu, générer un code par table, tester, imprimer et placer.",
+      ],
+      links: [
+        { href: "/guide/qr-code-tables", label: "Comment mettre en place un QR restaurant" },
       ],
     },
     {

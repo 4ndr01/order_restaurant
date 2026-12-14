@@ -23,8 +23,8 @@ import { BRAND_NAME } from "@/lib/brand";
 import { subscriptionOfferLd } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
-const title = `Tarif sans commission : essayez ${TRIAL_DAYS} jours sans carte`;
-const description = `Sans commission sur les commandes : menu, QR codes et écran cuisine. ${PRICE} après ${TRIAL_DAYS} jours d'essai. Commencez sans carte.`;
+const title = "Prix logiciel commande à table sans commission | We Good Kim";
+const description = `Sans commission ajoutée au ticket. Le prix du logiciel de commande à table : ${PRICE}, après ${TRIAL_DAYS} jours d'essai sans carte.`;
 
 export const metadata: Metadata = publicPageMetadata({
   title,

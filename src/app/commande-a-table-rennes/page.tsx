@@ -44,6 +44,14 @@ const FAQ: FaqItem[] = [
     q: "Y a-t-il une commission sur les notes des clients ?",
     a: `${BRAND_NAME} n'ajoute pas de frais au ticket, à Rennes comme ailleurs. L'abonnement, ${PRICE}, est une facture à part. Si le paiement en ligne est activé, Stripe prélève ses frais de traitement, à la charge du restaurant. L'écran Paiements indique environ 1,5 % + 0,25 € pour une carte européenne : le montant exact est celui de Stripe.`,
   },
+  {
+    q: "Comment créer le menu d'un restaurant à Rennes ?",
+    a: `Dans le navigateur, pour Rennes et alentours comme pour une salle ailleurs en France : des catégories, des plats, un prix, une description, et les allergènes parmi les 14 à déclaration obligatoire. Le menu d'exemple se remplace avant le premier service. Un prix, un texte ou une rupture est celui du prochain scan, sans réimprimer les codes. Personne n'est envoyé sur place. L'abonnement est de ${PRICE} après ${TRIAL_DAYS} jours d'essai.`,
+  },
+  {
+    q: "Les allergènes du menu se mettent-ils à jour sans changer les QR codes ?",
+    a: "Oui. Les cases cochées sont celles du moment : le prochain scan les affiche, avec le prix. Le logiciel ne les remplit pas tout seul et ne relit pas une recette. Le restaurant reste responsable de la liste, comme de ses prix.",
+  },
 ];
 
 export default function RennesTableOrderPage() {
@@ -69,6 +77,26 @@ export default function RennesTableOrderPage() {
             </div>
 
             <div className="mt-14 space-y-12">
+              <ArticleSection
+                id="menu"
+                title="Créer le menu de votre restaurant à Rennes"
+                paragraphs={[
+                  "Le menu numérique se tient dans le navigateur, pour une salle à Rennes et alentours comme pour le reste de la France. À l'inscription, quatre catégories d'exemple sont déjà là : Entrées, Plats, Desserts et Boissons, avec quelques plats pour voir le rendu. Renommez-les, ajoutez-en, et remplacez ces plats avant le premier service.",
+                  "Chaque plat a un nom, un prix, une description d'au plus 200 caractères, et une photo si vous en avez une. Les allergènes se cochent parmi les 14 à déclaration obligatoire. Rien n'est coché à votre place. Le client les lit avant d'envoyer. L'exactitude de cette liste, comme celle des prix, reste la responsabilité du restaurant.",
+                  "La mise à jour ne passe pas par l'imprimeur. Un prix modifié, un plat ajouté ou un plat marqué en rupture est celui que le prochain scan affiche. Les QR codes déjà posés ouvrent la carte du moment. On ne les réimprime pas pour un changement de menu.",
+                ]}
+              >
+                <p className="mt-4 text-base leading-relaxed">
+                  <Link href="/menu-qr-code-restaurant" className="font-semibold text-brand hover:underline">
+                    Tenir le menu QR code
+                  </Link>
+                  {" · "}
+                  <Link href="/blog/menu-digital-allergenes" className="font-semibold text-brand hover:underline">
+                    Allergènes sur le menu numérique
+                  </Link>
+                </p>
+              </ArticleSection>
+
               <ArticleSection
                 id="salle"
                 title="Nommer la salle comme on la nomme déjà"
