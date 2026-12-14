@@ -314,23 +314,40 @@ export default function BillPay({
           {bill.tipsEnabled && (
             <fieldset className="mt-4">
               <legend className="text-sm font-semibold">{copy.tipLabel}</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {TIP_PERCENTS.map((percent) => (
-                  <button
-                    key={percent}
-                    type="button"
-                    aria-pressed={tipChoice === percent}
-                    onClick={() => {
-                      clientToken.current = null;
-                      setTipChoice(percent);
-                    }}
-                    className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
-                      tipChoice === percent ? "bg-brand text-white" : "bg-surface"
-                    }`}
-                  >
-                    {percent === 0 ? copy.noTip : `${percent} %`}
-                  </button>
-                ))}
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {TIP_PERCENTS.filter((percent) => percent > 0).map((percent) => {
+                  const suggested = resolveTip({
+                    tipsEnabled: true,
+                    baseCents: Math.max(0, foodCents),
+                    percent,
+                    customCents: null,
+                  });
+                  const cents = "tipCents" in suggested ? suggested.tipCents : 0;
+                  const selected = tipChoice === percent;
+                  return (
+                    <button
+                      key={percent}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        clientToken.current = null;
+                        setTipChoice(percent);
+                      }}
+                      className={`min-h-14 rounded-2xl px-2 py-2 text-sm font-semibold ${
+                        selected ? "bg-brand text-white" : "bg-surface"
+                      }`}
+                    >
+                      <span className="block">{percent} %</span>
+                      <span
+                        className={`block text-xs font-medium ${selected ? "text-white/90" : "text-muted"}`}
+                      >
+                        {money(cents)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
                   aria-pressed={tipChoice === "custom"}
@@ -343,6 +360,19 @@ export default function BillPay({
                   }`}
                 >
                   {copy.customTip}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={tipChoice === 0}
+                  onClick={() => {
+                    clientToken.current = null;
+                    setTipChoice(0);
+                  }}
+                  className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+                    tipChoice === 0 ? "bg-brand text-white" : "bg-surface"
+                  }`}
+                >
+                  {copy.noTip}
                 </button>
               </div>
               {tipChoice === "custom" && (

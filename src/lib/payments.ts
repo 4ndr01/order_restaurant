@@ -4,6 +4,8 @@ import type Stripe from "stripe";
 import { OrderingClosedError, orderingRefusal } from "./access";
 import {
   HOLD_WITHOUT_SESSION_MS,
+  billChargeDescription,
+  billCheckoutLines,
   billIntegrationIdentifier,
   refundCentsForOrder,
 } from "./bill";
@@ -546,26 +548,20 @@ export async function createBillCheckout(
       : orders.length === 1
         ? `Commande n° ${orders[0].reference} — ${payment.tableName}`
         : `Addition — ${payment.tableName}`;
-  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-    {
-      quantity: 1,
-      price_data: {
-        currency: "eur",
-        unit_amount: payment.amountCents,
-        product_data: { name: name.slice(0, 250) },
-      },
+  // Checkout a des lignes : « Pourboire » est une ligne à part.
+  // Le PaymentIntent n'en a pas : description + metadata portent le même montant.
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = billCheckoutLines({
+    foodName: name,
+    amountCents: payment.amountCents,
+    tipCents: payment.tipCents,
+  }).map((line) => ({
+    quantity: 1,
+    price_data: {
+      currency: "eur",
+      unit_amount: line.unitAmountCents,
+      product_data: { name: line.name },
     },
-  ];
-  if (payment.tipCents > 0) {
-    lineItems.push({
-      quantity: 1,
-      price_data: {
-        currency: "eur",
-        unit_amount: payment.tipCents,
-        product_data: { name: "Pourboire" },
-      },
-    });
-  }
+  }));
   const email = orders.find((order) => order.customerEmail)?.customerEmail ?? undefined;
   // Huit lettres, stables pour ce paiement : un réessai envoie le même corps
   // à Stripe et retrouve la session déjà créée.
@@ -588,8 +584,13 @@ export async function createBillCheckout(
           tip_cents: String(payment.tipCents),
         },
         payment_intent_data: {
-          description: name.slice(0, 500),
-          metadata: { bill_payment_id: payment.id, restaurant_id: restaurant.id },
+          description: billChargeDescription(name, payment.tipCents),
+          metadata: {
+            bill_payment_id: payment.id,
+            restaurant_id: restaurant.id,
+            amount_cents: String(payment.amountCents),
+            tip_cents: String(payment.tipCents),
+          },
         },
         expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_TTL_SECONDS,
         success_url: `${page}?paiement=ok`,

@@ -146,6 +146,40 @@ export function centsToEuros(cents: number): number {
   return cents / 100;
 }
 
+export type BillCheckoutLine = {
+  name: string;
+  unitAmountCents: number;
+};
+
+/**
+ * Lignes de la session Checkout. Le pourboire est une ligne distincte
+ * nommée « Pourboire », jamais fondue dans le prix des plats.
+ * Nul ou négatif : pas de ligne.
+ */
+export function billCheckoutLines(input: {
+  foodName: string;
+  amountCents: number;
+  tipCents: number;
+}): BillCheckoutLine[] {
+  const lines: BillCheckoutLine[] = [
+    { name: input.foodName.slice(0, 250), unitAmountCents: input.amountCents },
+  ];
+  if (Number.isInteger(input.tipCents) && input.tipCents > 0) {
+    lines.push({ name: "Pourboire", unitAmountCents: input.tipCents });
+  }
+  return lines;
+}
+
+/**
+ * Le PaymentIntent Stripe n'a pas de lignes. La description reprend
+ * « Pourboire » pour que le tableau Stripe montre la même chose que Checkout.
+ */
+export function billChargeDescription(foodName: string, tipCents: number): string {
+  const description =
+    Number.isInteger(tipCents) && tipCents > 0 ? `${foodName} · Pourboire` : foodName;
+  return description.slice(0, 500);
+}
+
 /** Le paiement en ligne (pourboire compris) n'est jamais proposé sur la démo. */
 export function guestOnlinePayment(restaurant: {
   isDemo: boolean;

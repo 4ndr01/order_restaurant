@@ -61,6 +61,10 @@ describe("langue de la carte", () => {
 
   it("traduit le pourboire, le partage et le reste à payer", () => {
     assert.equal(MENU_COPY.en.remainingToPay, "Left to pay");
+    assert.equal(MENU_COPY.fr.noTip, "Sans pourboire");
+    assert.equal(MENU_COPY.en.noTip, "No tip");
+    assert.equal(MENU_COPY.es.noTip, "Sin propina");
+    assert.equal(MENU_COPY.de.noTip, "Kein Trinkgeld");
     assert.equal(MENU_COPY.es.tipLabel, "Propina");
     assert.equal(MENU_COPY.de.payEqual, "Gleiche Teile");
     assert.equal(

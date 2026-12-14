@@ -31,10 +31,10 @@ export default function TipsToggle({ enabled }: { enabled: boolean }) {
         <div>
           <h2 className="font-bold">Pourboire</h2>
           <p className="mt-1 text-sm text-muted">
-            Désactivé par défaut. Si vous l&apos;activez, le client peut ajouter 0&nbsp;%, 5&nbsp;%,
-            10&nbsp;%, 15&nbsp;% ou un montant libre avant de payer. Le pourboire est versé sur
-            votre compte Stripe avec le paiement, sans commission We Good Kim, et il apparaît à
-            part dans vos récapitulatifs.
+            Désactivé par défaut. Si vous l&apos;activez, le client choisit 5&nbsp;%, 10&nbsp;%
+            ou 15&nbsp;% du montant qu&apos;il paie, un montant libre, ou «&nbsp;Sans
+            pourboire&nbsp;». Le pourboire est versé sur votre compte Stripe avec le paiement,
+            sans commission We Good Kim, et il apparaît à part dans vos récapitulatifs.
           </p>
         </div>
         <button
