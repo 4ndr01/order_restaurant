@@ -1,5 +1,6 @@
 import { resolveBaseUrl } from "@/lib/base-url";
 import { sweepAbandonedOnlineOrders } from "@/lib/bill-store";
+import { customerReviewUrl } from "@/lib/google-review";
 import { refreshOrderPayment, syncBillPayments } from "@/lib/payments";
 import { rateLimit } from "@/lib/rate-limit";
 import { getOrder, getRestaurantBySlug } from "@/lib/repo";
@@ -37,5 +38,5 @@ export async function GET(
     }
   }
 
-  return Response.json(order);
+  return Response.json({ ...order, googleReviewUrl: customerReviewUrl(restaurant) });
 }

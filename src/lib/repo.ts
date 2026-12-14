@@ -137,6 +137,11 @@ type RestaurantRow = {
   opening_hours: unknown;
   is_demo: boolean;
   tips_enabled: boolean;
+  google_place_id: string | null;
+  google_review_url: string | null;
+  google_reviews_enabled: boolean;
+  google_review_clicks: number;
+  google_review_city: string | null;
 };
 
 function iso(value: Date | null): string | null {
@@ -176,6 +181,11 @@ function mapRestaurant(row: RestaurantRow): Restaurant {
     openingHours: normalizeOpeningHours(row.opening_hours),
     isDemo: row.is_demo,
     tipsEnabled: row.tips_enabled,
+    googlePlaceId: row.google_place_id,
+    googleReviewUrl: row.google_review_url,
+    googleReviewsEnabled: row.google_reviews_enabled,
+    googleReviewClicks: row.google_review_clicks,
+    googleReviewCity: row.google_review_city,
   };
 }
 
@@ -185,7 +195,8 @@ function restaurantColumns() {
     stripe_account_mode, stripe_customer_id, stripe_subscription_id,
     stripe_subscription_status, stripe_billing_mode, stripe_trial_consumed,
     trial_started_at, trial_ends_at, stripe_status_since, orders_paused, opening_hours,
-    is_demo, tips_enabled
+    is_demo, tips_enabled, google_place_id, google_review_url, google_reviews_enabled,
+    google_review_clicks, google_review_city
   `;
 }
 
@@ -452,6 +463,58 @@ export async function updateRestaurantService(
     `;
   }
   return getRestaurantById(restaurantId);
+}
+
+/** Lien d'avis Google, interrupteur, et ville pour la recherche automatique. */
+export async function setGoogleReviewSettings(
+  restaurantId: string,
+  input: {
+    enabled: boolean;
+    reviewUrl: string | null;
+    placeId: string | null;
+    city: string | null;
+  },
+): Promise<Restaurant | null> {
+  await ensureSchema();
+  await sql`
+    UPDATE restaurants SET
+      google_reviews_enabled = ${input.enabled},
+      google_review_url = ${input.reviewUrl},
+      google_place_id = ${input.placeId},
+      google_review_city = ${input.city}
+    WHERE id = ${restaurantId}
+  `;
+  return getRestaurantById(restaurantId);
+}
+
+/**
+ * Enregistre un lieu trouvé par l'API Places, sans écraser un lien déjà collé.
+ */
+export async function saveResolvedGooglePlace(
+  restaurantId: string,
+  placeId: string,
+  reviewUrl: string,
+): Promise<void> {
+  await ensureSchema();
+  await sql`
+    UPDATE restaurants SET
+      google_place_id = ${placeId},
+      google_review_url = ${reviewUrl}
+    WHERE id = ${restaurantId}
+      AND google_review_url IS NULL
+  `;
+}
+
+/** Un clic sur le bouton d'avis. Ignoré si la fonction est coupée ou sans lien. */
+export async function incrementGoogleReviewClicks(restaurantId: string): Promise<void> {
+  await ensureSchema();
+  await sql`
+    UPDATE restaurants
+    SET google_review_clicks = google_review_clicks + 1
+    WHERE id = ${restaurantId}
+      AND google_reviews_enabled = true
+      AND (google_review_url IS NOT NULL OR google_place_id IS NOT NULL)
+  `;
 }
 
 /** Active ou coupe le pourboire au paiement en ligne. */

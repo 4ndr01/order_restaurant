@@ -9,6 +9,7 @@ import {
   syncPlatformInvoicePaymentFailed,
   syncPlatformSubscription,
 } from "@/lib/billing";
+import { scheduleGoogleReviewInvite } from "@/lib/google-review-send";
 import {
   applyAccountUpdate,
   applyBillCheckoutSession,
@@ -16,6 +17,7 @@ import {
   failBillCheckoutSession,
 } from "@/lib/payments";
 import { getRestaurantById } from "@/lib/repo";
+import type { Restaurant } from "@/lib/types";
 import { webhookSecrets } from "@/lib/stripe";
 import { constructEventWithSecrets } from "@/lib/webhook-signature";
 
@@ -109,9 +111,11 @@ async function dispatchStripeEvent(
           await failBillCheckoutSession(restaurant, session);
         } else {
           await applyBillCheckoutSession(restaurant, session, baseUrl);
+          await scheduleReviewAfterPayment(restaurant, session);
         }
       } else if (event.type !== "checkout.session.async_payment_failed") {
         await applyCheckoutSession(restaurant, session, baseUrl);
+        await scheduleReviewAfterPayment(restaurant, session);
       }
       break;
     }
@@ -134,4 +138,30 @@ async function dispatchStripeEvent(
     default:
       break;
   }
+}
+
+/**
+ * Une invitation par paiement confirmé. Le claim du webhook
+ * (stripe_webhook_events) et la clé de paiement empêchent le doublon si
+ * Stripe renvoie la même notification, ou une seconde une fois le paiement
+ * asynchrone confirmé.
+ */
+async function scheduleReviewAfterPayment(
+  restaurant: Restaurant,
+  session: {
+    id: string;
+    status: string | null;
+    payment_status: string | null;
+    customer_email: string | null;
+    customer_details: { email?: string | null } | null;
+    metadata: { bill_payment_id?: string; order_id?: string } | null;
+  },
+): Promise<void> {
+  if (session.status !== "complete" || session.payment_status !== "paid") return;
+  await scheduleGoogleReviewInvite(restaurant, {
+    id: session.id,
+    customerEmail: session.customer_details?.email ?? session.customer_email ?? null,
+    billPaymentId: session.metadata?.bill_payment_id ?? null,
+    orderId: session.metadata?.order_id ?? null,
+  });
 }

@@ -15,6 +15,7 @@ import { getSession } from "@/lib/auth";
 import { ownerVerification } from "@/lib/email-verification";
 import { BRAND_NAME } from "@/lib/brand";
 import { getRestaurantById } from "@/lib/repo";
+import { deliverDueReviewInvitations } from "@/lib/google-review-send";
 import { deliverDueTrialEmails } from "@/lib/trial-email-send";
 
 export default async function AdminLayout({
@@ -69,6 +70,9 @@ export default async function AdminLayout({
     after(() => {
       void deliverDueTrialEmails({ restaurantId }).catch((error) => {
         console.error("Vérification des emails de fin d'essai impossible:", error);
+      });
+      void deliverDueReviewInvitations({ restaurantId }).catch((error) => {
+        console.error("Vérification des invitations d'avis impossible:", error);
       });
     });
   }

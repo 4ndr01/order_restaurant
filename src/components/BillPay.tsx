@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import GoogleReviewPrompt from "@/components/GoogleReviewPrompt";
 import {
   MAX_EQUAL_PARTS,
   TIP_PERCENTS,
@@ -16,7 +17,7 @@ import { formatPrice } from "@/lib/format";
 import { LIVE_POLL_MS } from "@/lib/live-poll";
 import { MENU_COPY, displayBillError, fill, type MenuCopy, type MenuLocale } from "@/lib/menu-locale";
 
-type BillResponse = PublicBill & { otherOpenOrders: number };
+type BillResponse = PublicBill & { otherOpenOrders: number; googleReviewUrl?: string | null };
 
 type Mode = "full" | "items" | "equal";
 
@@ -121,6 +122,7 @@ export default function BillPay({
 
   if (bill.settled) {
     return (
+      <>
       <section className="card-float mt-8 rounded-3xl bg-surface p-5">
         <p className="text-lg font-extrabold tracking-tight">
           {bill.tableId ? copy.tableSettled : copy.orderSettled}
@@ -133,6 +135,14 @@ export default function BillPay({
         </p>
         <PaidLines bill={bill} copy={copy} />
       </section>
+      {bill.googleReviewUrl && (
+        <GoogleReviewPrompt
+          restaurantSlug={restaurantSlug}
+          reviewUrl={bill.googleReviewUrl}
+          locale={locale}
+        />
+      )}
+      </>
     );
   }
 
@@ -420,6 +430,17 @@ export default function BillPay({
       )}
 
       {payError && <p className="mt-3 text-sm text-red-600">{displayBillError(payError, locale)}</p>}
+
+      {bill.googleReviewUrl &&
+        returningFromPayment &&
+        bill.paidCents > 0 &&
+        bill.pendingCents === 0 && (
+          <GoogleReviewPrompt
+            restaurantSlug={restaurantSlug}
+            reviewUrl={bill.googleReviewUrl}
+            locale={locale}
+          />
+        )}
 
       {"orderId" in scope && bill.tableId && bill.otherOpenOrders > 0 && (
         <Link
