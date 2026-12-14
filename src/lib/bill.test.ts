@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  billChargeDescription,
+  billCheckoutLines,
   billIntegrationIdentifier,
   buildPublicBill,
   equalShareCents,
@@ -86,6 +88,28 @@ describe("pourboire", () => {
       "error" in resolveTip({ tipsEnabled: false, baseCents: 1000, percent: 10, customCents: null }),
       true,
     );
+  });
+
+  it("met le pourboire sur une ligne Stripe à part", () => {
+    assert.deepEqual(
+      billCheckoutLines({ foodName: "Addition — Table 4", amountCents: 1990, tipCents: 199 }),
+      [
+        { name: "Addition — Table 4", unitAmountCents: 1990 },
+        { name: "Pourboire", unitAmountCents: 199 },
+      ],
+    );
+    assert.deepEqual(
+      billCheckoutLines({ foodName: "Commande", amountCents: 1000, tipCents: 0 }).map((line) => line.name),
+      ["Commande"],
+    );
+    assert.equal(
+      billCheckoutLines({ foodName: "Commande", amountCents: 1000, tipCents: -50 }).some(
+        (line) => line.name === "Pourboire",
+      ),
+      false,
+    );
+    assert.equal(billChargeDescription("Addition — Table 4", 199), "Addition — Table 4 · Pourboire");
+    assert.equal(billChargeDescription("Addition — Table 4", 0), "Addition — Table 4");
   });
 
   it("répartit le pourboire sans perdre de centime", () => {
