@@ -155,6 +155,25 @@ const fr = {
   reviewPromptTitle: "Vous avez apprécié ?",
   reviewPromptText: "Laissez-nous un avis Google.",
   reviewPromptAction: "Laisser un avis Google",
+  sharePaid: "payée",
+  sharePending: "en attente",
+  shareFailed: "échec",
+  splitTitle: "Répartir l'addition",
+  splitIntro: "Tout le monde voit ce qu'il doit. Chacun paie sa part, avec son propre pourboire.",
+  splitAmounts: "Montants",
+  splitPeople: "Personnes",
+  splitFewer: "Moins de personnes",
+  splitMore: "Plus de personnes",
+  splitPerson: "Personne {n}",
+  splitRemainder: "Le reste",
+  splitRecap: "Chacun doit",
+  splitCreate: "Créer les parts",
+  splitCreating: "Création…",
+  splitRetry: "Réessayer",
+  splitCancel: "Annuler le partage",
+  splitCancelling: "Annulation…",
+  splitPart: "Part {n}/{total}",
+  splitInvalid: "Montant invalide.",
   days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"] as [
     string,
     string,
@@ -302,6 +321,25 @@ const en: MenuCopy = {
   reviewPromptTitle: "Did you enjoy it?",
   reviewPromptText: "Leave us a Google review.",
   reviewPromptAction: "Leave a Google review",
+  sharePaid: "Paid",
+  sharePending: "Pending",
+  shareFailed: "Failed",
+  splitTitle: "Split the bill",
+  splitIntro: "Everyone sees what they owe. Each person pays their share, with their own tip.",
+  splitAmounts: "Amounts",
+  splitPeople: "People",
+  splitFewer: "Fewer people",
+  splitMore: "More people",
+  splitPerson: "Person {n}",
+  splitRemainder: "The rest",
+  splitRecap: "Each person owes",
+  splitCreate: "Create the shares",
+  splitCreating: "Creating…",
+  splitRetry: "Try again",
+  splitCancel: "Cancel the split",
+  splitCancelling: "Cancelling…",
+  splitPart: "Share {n}/{total}",
+  splitInvalid: "Invalid amount.",
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
 };
 
@@ -439,6 +477,25 @@ const es: MenuCopy = {
   reviewPromptTitle: "¿Le ha gustado?",
   reviewPromptText: "Déjenos una reseña en Google.",
   reviewPromptAction: "Dejar una reseña en Google",
+  sharePaid: "Pagada",
+  sharePending: "Pendiente",
+  shareFailed: "Fallida",
+  splitTitle: "Dividir la cuenta",
+  splitIntro: "Cada uno ve lo que debe. Cada persona paga su parte, con su propia propina.",
+  splitAmounts: "Importes",
+  splitPeople: "Personas",
+  splitFewer: "Menos personas",
+  splitMore: "Más personas",
+  splitPerson: "Persona {n}",
+  splitRemainder: "El resto",
+  splitRecap: "Cada uno debe",
+  splitCreate: "Crear las partes",
+  splitCreating: "Creando…",
+  splitRetry: "Reintentar",
+  splitCancel: "Anular el reparto",
+  splitCancelling: "Anulando…",
+  splitPart: "Parte {n}/{total}",
+  splitInvalid: "Importe no válido.",
   days: ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
 };
 
@@ -576,6 +633,25 @@ const de: MenuCopy = {
   reviewPromptTitle: "Hat es Ihnen geschmeckt?",
   reviewPromptText: "Hinterlassen Sie uns eine Google-Bewertung.",
   reviewPromptAction: "Google-Bewertung schreiben",
+  sharePaid: "Bezahlt",
+  sharePending: "Offen",
+  shareFailed: "Fehlgeschlagen",
+  splitTitle: "Rechnung teilen",
+  splitIntro: "Jede Person sieht, was sie schuldet. Jede zahlt ihren Teil, mit eigenem Trinkgeld.",
+  splitAmounts: "Beträge",
+  splitPeople: "Personen",
+  splitFewer: "Weniger Personen",
+  splitMore: "Mehr Personen",
+  splitPerson: "Person {n}",
+  splitRemainder: "Der Rest",
+  splitRecap: "Jede Person zahlt",
+  splitCreate: "Teile anlegen",
+  splitCreating: "Wird angelegt…",
+  splitRetry: "Erneut versuchen",
+  splitCancel: "Teilung abbrechen",
+  splitCancelling: "Wird abgebrochen…",
+  splitPart: "Teil {n}/{total}",
+  splitInvalid: "Ungültiger Betrag.",
   days: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
 };
 
@@ -601,7 +677,11 @@ export function parseMenuLocale(value: string | null | undefined): MenuLocale | 
   return (MENU_LOCALES as readonly string[]).includes(code ?? "") ? (code as MenuLocale) : null;
 }
 
-/** Première langue acceptée parmi fr, en, es, de, en tenant compte de q=. */
+/**
+ * Langue préférée du navigateur, seulement si elle est proposée (fr, en, es, de).
+ * Une tête inconnue, vide ou `*` n'est pas une préférence claire : on ne
+ * descend pas vers un anglais listé plus bas comme repli.
+ */
 export function localeFromAcceptLanguage(header: string | null | undefined): MenuLocale | null {
   if (!header) return null;
   const ranked = header
@@ -612,31 +692,47 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Men
       const q = qParam ? Number(qParam.trim().slice(2)) : 1;
       return { tag: tag.trim().toLowerCase(), q: Number.isFinite(q) ? q : 0 };
     })
-    .filter((item) => item.tag && item.q > 0)
+    .filter((item) => item.tag && item.tag !== "*" && item.q > 0)
     .sort((a, b) => b.q - a.q);
-  for (const item of ranked) {
-    const locale = parseMenuLocale(item.tag);
-    if (locale) return locale;
-  }
-  return null;
+  const top = ranked[0];
+  if (!top) return null;
+  return parseMenuLocale(top.tag);
 }
 
-/** L'adresse prime, puis le cookie, puis la langue du navigateur, puis le français. */
+/**
+ * Choix explicite (?lang= ou cookie posé par le sélecteur), puis la langue
+ * préférée du navigateur si elle est proposée, puis le français du restaurant.
+ */
 export function resolveMenuLocale(input: {
   query?: string | null;
   cookie?: string | null;
   acceptLanguage?: string | null;
+  restaurantLocale?: MenuLocale | null;
 }): MenuLocale {
   return (
     parseMenuLocale(input.query) ??
     parseMenuLocale(input.cookie) ??
     localeFromAcceptLanguage(input.acceptLanguage) ??
+    parseMenuLocale(input.restaurantLocale) ??
     "fr"
   );
 }
 
 export function menuLangCookie(locale: MenuLocale, secure: boolean): string {
   return `${MENU_LANG_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax${secure ? "; secure" : ""}`;
+}
+
+/** Garde la langue affichée sur le lien suivant (addition, carte, cuisine). */
+export function withMenuLang(path: string, locale: MenuLocale): string {
+  const hashIndex = path.indexOf("#");
+  const hash = hashIndex >= 0 ? path.slice(hashIndex) : "";
+  const withoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path;
+  const queryIndex = withoutHash.indexOf("?");
+  const pathname = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+  const params = new URLSearchParams(queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : "");
+  params.set("lang", locale);
+  const query = params.toString();
+  return `${pathname}${query ? `?${query}` : ""}${hash}`;
 }
 
 export type DishTranslation = { name: string; description: string };

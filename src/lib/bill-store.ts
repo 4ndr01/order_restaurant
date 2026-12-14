@@ -1,12 +1,13 @@
 import "server-only";
 import type { TransactionSql } from "postgres";
-import { planSplitShares, type SplitPlanRequest } from "./bill-split";
+import { partitionFloorShares, planSplitShares, type SplitPlanRequest } from "./bill-split";
 import { optionsLabel } from "./menu-options";
 import {
   TABLE_BILL_WINDOW_HOURS,
   centsToEuros,
   eurosToCents,
   orderIsSettled,
+  orderTipFromPayment,
   planShare,
   type Allocation,
   type BillOrderInput,
@@ -548,22 +549,43 @@ export async function releaseAbandonedSplitShares(
   `;
 }
 
-export async function listOpenBillShares(restaurantId: string): Promise<StoredBillPayment[]> {
+/**
+ * Parts visibles en salle. Ouvertes : tant qu'une commande liée n'est pas
+ * réglée (payée, en attente ou échec). Historique : tables réglées aujourd'hui
+ * à Paris, pour garder le récapitulatif une fois l'addition close.
+ */
+export async function listFloorBillShares(restaurantId: string): Promise<{
+  open: StoredBillPayment[];
+  history: StoredBillPayment[];
+}> {
   await ensureSchema();
   await releaseAbandonedSplitShares(restaurantId, null);
   const rows = await sql<PaymentRow[]>`
     SELECT * FROM bill_payments AS payments
     WHERE payments.restaurant_id = ${restaurantId}
       AND payments.status IN ('en_attente', 'paye', 'echec')
-      AND EXISTS (
-        SELECT 1 FROM orders
-        WHERE orders.restaurant_id = payments.restaurant_id
-          AND orders.payment_status = 'en_attente'
-          AND payments.order_ids && ARRAY[orders.id]
+      AND (
+        EXISTS (
+          SELECT 1 FROM orders
+          WHERE orders.restaurant_id = payments.restaurant_id
+            AND orders.payment_status = 'en_attente'
+            AND payments.order_ids && ARRAY[orders.id]
+        )
+        OR payments.created_at >= (
+          date_trunc('day', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'
+        )
       )
     ORDER BY payments.created_at ASC
   `;
-  return rows.map(mapPayment);
+  const waiting = await sql<{ id: string }[]>`
+    SELECT id FROM orders
+    WHERE restaurant_id = ${restaurantId}
+      AND payment_status = 'en_attente'
+  `;
+  return partitionFloorShares(
+    rows.map(mapPayment),
+    new Set(waiting.map((row) => row.id)),
+  );
 }
 
 async function readWaitingOrders(
@@ -803,8 +825,7 @@ export async function markBillPaymentPaid(input: {
       const food = payment.allocations
         .filter((allocation) => allocation.orderId === orderId)
         .reduce((sum, allocation) => sum + allocation.amountCents, 0);
-      const tip =
-        payment.tipByOrder.find((share) => share.orderId === orderId)?.tipCents ?? 0;
+      const tip = orderTipFromPayment(payment, orderId);
       const [order] = await tx<OrderRow[]>`
         SELECT id, reference_number, table_id, table_name, lines, payment_status, tip,
                paid_amount, stripe_checkout_session_id, customer_email

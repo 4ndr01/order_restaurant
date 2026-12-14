@@ -1,29 +1,80 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { shareStatusLabel, shareTitle, type DashboardShareGroup } from "@/lib/bill-split";
+import { shareStatusLabel, shareTitle, type DashboardShareGroup, type PublicShare } from "@/lib/bill-split";
 import { api } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
 import { LIVE_POLL_MS } from "@/lib/live-poll";
 
-type Response = { groups: DashboardShareGroup[] };
+type Response = { groups: DashboardShareGroup[]; history?: DashboardShareGroup[] };
 
 function money(cents: number): string {
   return formatPrice(cents / 100);
 }
 
-function badge(status: DashboardShareGroup["shares"][number]["status"]): string {
+function badge(status: PublicShare["status"]): string {
   if (status === "paye") return "bg-emerald-100 text-emerald-800";
   if (status === "echec") return "bg-red-100 text-red-700";
   return "bg-amber-100 text-amber-800";
 }
 
+function ShareGroups({
+  groups,
+  canRelease,
+  pending,
+  onCancel,
+}: {
+  groups: DashboardShareGroup[];
+  canRelease: boolean;
+  pending: string | null;
+  onCancel: (paymentId: string) => void;
+}) {
+  return (
+    <div className="mt-4 space-y-5">
+      {groups.map((group) => (
+        <div key={group.key}>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{group.tableName}</p>
+          <ul className="mt-2 space-y-2">
+            {group.shares.map((share) => (
+              <li key={share.id} className="flex flex-wrap items-center justify-between gap-3">
+                <p>
+                  <span className="font-semibold">{shareTitle(share)}</span>
+                  <span className="mt-0.5 block text-sm text-muted">
+                    {money(share.amountCents)}
+                    {share.tipCents > 0 ? ` · pourboire ${money(share.tipCents)}` : ""}
+                  </span>
+                </p>
+                <span className="flex items-center gap-2">
+                  <span className={`rounded-full px-3 py-1 text-sm font-bold ${badge(share.status)}`}>
+                    {shareStatusLabel(share.status)}
+                  </span>
+                  {canRelease && share.groupId && share.status !== "paye" && (
+                    <button
+                      type="button"
+                      disabled={pending === share.id}
+                      onClick={() => onCancel(share.id)}
+                      className="min-h-11 rounded-full px-3 text-sm font-medium text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                    >
+                      Libérer
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
- * Suivi des parts pour la salle. Le tableau se met à jour tout seul :
- * payée, en attente, échouée. L'addition n'est réglée que lorsque tout l'est.
+ * Suivi des parts pour la salle. Pendant le partage : payée, en attente, échec.
+ * Une table déjà réglée reste dans l'historique du jour.
  */
 export default function BillSharesPanel() {
   const [groups, setGroups] = useState<DashboardShareGroup[] | null>(null);
+  const [history, setHistory] = useState<DashboardShareGroup[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -36,6 +87,7 @@ export default function BillSharesPanel() {
         const data = await api<Response>("/api/admin/bill-shares");
         if (!active) return;
         setGroups(data.groups);
+        setHistory(data.history ?? []);
         setError(null);
       } catch (cause) {
         if (active) setError((cause as Error).message);
@@ -80,58 +132,43 @@ export default function BillSharesPanel() {
       });
       const data = await api<Response>("/api/admin/bill-shares");
       setGroups(data.groups);
+      setHistory(data.history ?? []);
     } catch (cause) {
       setError((cause as Error).message);
     }
     setPending(null);
   }
 
-  if (!groups || groups.length === 0) {
+  const open = groups ?? [];
+  if (groups === null) {
+    return error ? <p className="mt-8 text-sm text-red-600">{error}</p> : null;
+  }
+  if (open.length === 0 && history.length === 0) {
     return error ? <p className="mt-8 text-sm text-red-600">{error}</p> : null;
   }
 
   return (
-    <section className="card-float-sm mt-8 rounded-3xl bg-surface p-5">
-      <h2 className="font-bold">Parts de l&apos;addition</h2>
-      <p className="mt-1 text-sm text-muted">
-        Chaque part a son paiement. La table est réglée seulement lorsque toutes sont payées.
-      </p>
-      <div className="mt-4 space-y-5">
-        {groups.map((group) => (
-          <div key={group.key}>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{group.tableName}</p>
-            <ul className="mt-2 space-y-2">
-              {group.shares.map((share) => (
-                <li key={share.id} className="flex flex-wrap items-center justify-between gap-3">
-                  <p>
-                    <span className="font-semibold">{shareTitle(share)}</span>
-                    <span className="mt-0.5 block text-sm text-muted">
-                      {money(share.amountCents)}
-                      {share.tipCents > 0 ? ` · pourboire ${money(share.tipCents)}` : ""}
-                    </span>
-                  </p>
-                  <span className="flex items-center gap-2">
-                    <span className={`rounded-full px-3 py-1 text-sm font-bold ${badge(share.status)}`}>
-                      {shareStatusLabel(share.status)}
-                    </span>
-                    {share.groupId && share.status !== "paye" && (
-                      <button
-                        type="button"
-                        disabled={pending === share.id}
-                        onClick={() => cancel(share.id)}
-                        className="min-h-11 rounded-full px-3 text-sm font-medium text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                      >
-                        Libérer
-                      </button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-    </section>
+    <>
+      {open.length > 0 && (
+        <section className="card-float-sm mt-8 rounded-3xl bg-surface p-5">
+          <h2 className="font-bold">Parts de l&apos;addition</h2>
+          <p className="mt-1 text-sm text-muted">
+            Chaque part a son paiement. La table est réglée seulement lorsque toutes sont payées.
+          </p>
+          <ShareGroups groups={open} canRelease pending={pending} onCancel={cancel} />
+          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        </section>
+      )}
+      {history.length > 0 && (
+        <section className="card-float-sm mt-8 rounded-3xl bg-surface p-5">
+          <h2 className="font-bold">Historique des parts</h2>
+          <p className="mt-1 text-sm text-muted">
+            Tables réglées aujourd&apos;hui. Le récapitulatif reste visible une fois l&apos;addition close.
+          </p>
+          <ShareGroups groups={history} canRelease={false} pending={pending} onCancel={cancel} />
+          {open.length === 0 && error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        </section>
+      )}
+    </>
   );
 }

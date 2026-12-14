@@ -17,6 +17,7 @@ import {
   type OpenLine,
   type ShareKind,
 } from "./bill";
+import { MENU_COPY, type MenuLocale } from "./menu-locale";
 
 export type SplitPlanRequest =
   | { mode: "equal"; parts: number }
@@ -264,8 +265,29 @@ export function shareTitle(share: {
   return "Total";
 }
 
-export function shareStatusLabel(status: PublicShare["status"]): string {
-  if (status === "paye") return "Payée";
-  if (status === "echec") return "Échouée";
-  return "En attente";
+export function shareStatusLabel(status: PublicShare["status"], locale: MenuLocale = "fr"): string {
+  const copy = MENU_COPY[locale];
+  if (status === "paye") return copy.sharePaid;
+  if (status === "echec") return copy.shareFailed;
+  return copy.sharePending;
+}
+
+/**
+ * Parts encore dues (une commande liée n'est pas réglée) et récapitulatif
+ * une fois la table réglée. Le filtre se fait ici pour que l'écran salle
+ * ne perde pas les parts payées d'un partage en cours, et garde l'historique.
+ */
+export function partitionFloorShares<T extends { status: string; orderIds: readonly string[] }>(
+  payments: readonly T[],
+  waitingOrderIds: ReadonlySet<string>,
+): { open: T[]; history: T[] } {
+  const open: T[] = [];
+  const history: T[] = [];
+  for (const payment of payments) {
+    if (payment.status === "expire") continue;
+    const stillOpen = payment.orderIds.some((id) => waitingOrderIds.has(id));
+    if (stillOpen) open.push(payment);
+    else history.push(payment);
+  }
+  return { open, history };
 }

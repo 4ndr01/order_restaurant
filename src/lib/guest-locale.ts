@@ -2,7 +2,11 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { MENU_LANG_COOKIE, resolveMenuLocale, type MenuLocale } from "./menu-locale";
 
-/** Langue de la carte pour cette requête : ?lang=, cookie, puis Accept-Language. */
+/**
+ * Langue de cette requête. Le français du restaurant est le défaut.
+ * Un ?lang=, un cookie posé par le sélecteur, ou un Accept-Language dont
+ * la langue préférée est proposée (fr, en, es, de) passent devant.
+ */
 export async function guestMenuLocale(queryLang?: string | string[] | null): Promise<MenuLocale> {
   const query = Array.isArray(queryLang) ? queryLang[0] : queryLang;
   const cookieStore = await cookies();

@@ -1,5 +1,5 @@
 import { OrderingClosedError } from "@/lib/access";
-import { guestOnlinePayment, resolveTip } from "@/lib/bill";
+import { guestOnlinePayment, resolveShareTip, resolveTip } from "@/lib/bill";
 import { getBillPayment } from "@/lib/bill-store";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { DEMO_COUNTER_MESSAGE } from "@/lib/demo";
@@ -54,25 +54,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return Response.json({ error: "Cette part n'est plus réservée." }, { status: 409 });
   }
 
-  const tipPercent = body.tipPercent == null ? null : Number(body.tipPercent);
-  const tipCents = body.tipCents == null ? null : Number(body.tipCents);
-  if (tipPercent != null && !Number.isInteger(tipPercent)) {
-    return Response.json({ error: "Pourboire invalide." }, { status: 400 });
+  const chosen = readTipChoice(body);
+  if (chosen && "error" in chosen) {
+    return Response.json({ error: chosen.error }, { status: 400 });
   }
-  if (tipCents != null && !Number.isInteger(tipCents)) {
-    return Response.json({ error: "Pourboire invalide." }, { status: 400 });
-  }
-  const tip = resolveTip({
-    tipsEnabled: restaurant.tipsEnabled,
-    baseCents: payment.amountCents,
-    percent: tipPercent,
-    customCents: tipCents,
+  let tipCents = resolveShareTip({
+    status: payment.status,
+    storedTipCents: payment.tipCents,
+    chosen: null,
   });
-  if ("error" in tip) return Response.json({ error: tip.error }, { status: 400 });
+  if (chosen) {
+    const tip = resolveTip({
+      tipsEnabled: restaurant.tipsEnabled,
+      baseCents: payment.amountCents,
+      percent: chosen.percent,
+      customCents: chosen.customCents,
+    });
+    if ("error" in tip) return Response.json({ error: tip.error }, { status: 400 });
+    tipCents = tip.tipCents;
+  } else if (!restaurant.tipsEnabled) {
+    tipCents = 0;
+  }
 
   try {
     const checkoutUrl = await createBillCheckout(restaurant, payment, baseUrl, null, {
-      tipCents: tip.tipCents,
+      tipCents,
     });
     if (!checkoutUrl) return Response.json({ ok: true });
     return Response.json({ checkoutUrl });
@@ -90,6 +96,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       { status: 502 },
     );
   }
+}
+
+/** Absent : pas de nouveau choix. Présent, y compris 0 : le client a choisi. */
+function readTipChoice(body: {
+  tipPercent?: unknown;
+  tipCents?: unknown;
+}): { percent: number | null; customCents: number | null } | { error: string } | null {
+  if (body.tipPercent == null && body.tipCents == null) return null;
+  const percent = body.tipPercent == null ? null : Number(body.tipPercent);
+  const customCents = body.tipCents == null ? null : Number(body.tipCents);
+  if (percent != null && !Number.isInteger(percent)) return { error: "Pourboire invalide." };
+  if (customCents != null && !Number.isInteger(customCents)) return { error: "Pourboire invalide." };
+  return { percent, customCents };
 }
 
 async function cancel(

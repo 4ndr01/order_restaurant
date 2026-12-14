@@ -242,6 +242,79 @@ export function resolveTip(input: {
   return { tipCents: Math.round((input.baseCents * chosen) / 100) };
 }
 
+/**
+ * Pourboire envoyé à Stripe pour une part déjà annoncée.
+ * Un choix présent au moment du paiement (y compris 0) remplace celui
+ * enregistré. Sans choix, une part échouée reprend le pourboire de la
+ * tentative initiale. On ne le remet pas à zéro tout seul.
+ */
+export function resolveShareTip(input: {
+  status: BillPaymentInput["status"];
+  storedTipCents: number;
+  chosen: { tipCents: number } | null;
+}): number {
+  if (input.chosen && Number.isInteger(input.chosen.tipCents) && input.chosen.tipCents >= 0) {
+    return input.chosen.tipCents;
+  }
+  if (input.status === "echec" && Number.isInteger(input.storedTipCents) && input.storedTipCents > 0) {
+    return input.storedTipCents;
+  }
+  return 0;
+}
+
+/** Pourboire d'une part à reporter sur une commande. La ventilation enregistrée
+ *  prime lorsqu'elle couvre exactement le pourboire. Sinon on la reconstruit. */
+export function orderTipFromPayment(
+  payment: Pick<BillPaymentInput, "tipCents" | "tipByOrder" | "allocations">,
+  orderId: string,
+): number {
+  const tipCents = Number.isInteger(payment.tipCents) ? Math.max(0, payment.tipCents) : 0;
+  const listedSum = payment.tipByOrder.reduce(
+    (sum, share) => sum + (Number.isInteger(share.tipCents) ? share.tipCents : 0),
+    0,
+  );
+  const shares =
+    payment.tipByOrder.length > 0 && listedSum === tipCents
+      ? payment.tipByOrder
+      : splitTip(payment.allocations, tipCents);
+  return shares
+    .filter((share) => share.orderId === orderId)
+    .reduce((sum, share) => sum + share.tipCents, 0);
+}
+
+/** Pourboire déjà encaissé sur une commande, à partir des parts payées. */
+export function paidTipCentsForOrder(orderId: string, payments: BillPaymentInput[]): number | null {
+  const paid = payments.filter(
+    (payment) =>
+      payment.status === "paye" &&
+      (payment.allocations.some((allocation) => allocation.orderId === orderId) ||
+        payment.tipByOrder.some((share) => share.orderId === orderId)),
+  );
+  if (paid.length === 0) return null;
+  return paid.reduce((sum, payment) => sum + orderTipFromPayment(payment, orderId), 0);
+}
+
+/**
+ * Total des pourboires affiché. Chaque part payée compte. S'il n'y a aucune
+ * part payée (ancien règlement), on reprend le pourboire porté par la commande.
+ */
+export function collectedTipCents(
+  orders: { paymentStatus: string; tip: number }[],
+  payments: Pick<BillPaymentInput, "status" | "tipCents">[],
+): number {
+  const paid = payments.filter((payment) => payment.status === "paye");
+  if (paid.length > 0) {
+    return paid.reduce(
+      (sum, payment) => sum + (Number.isInteger(payment.tipCents) ? Math.max(0, payment.tipCents) : 0),
+      0,
+    );
+  }
+  return orders.reduce((sum, order) => {
+    if (order.paymentStatus === "rembourse" || order.paymentStatus === "expire") return sum;
+    return sum + eurosToCents(order.tip);
+  }, 0);
+}
+
 export function holdWithoutSessionIsStale(payment: BillPaymentInput, now: number): boolean {
   if (payment.splitGroupId) return false;
   return (
@@ -580,10 +653,7 @@ export function buildPublicBill(input: {
     if (order.paymentStatus === "paye") return sum + orderFoodCents(order);
     return sum;
   }, 0);
-  const tipCents = input.orders.reduce((sum, order) => {
-    if (order.paymentStatus === "rembourse" || order.paymentStatus === "expire") return sum;
-    return sum + eurosToCents(order.tip);
-  }, 0);
+  const tipCents = collectedTipCents(input.orders, input.payments);
   const table = input.orders.find((order) => order.tableId) ?? input.orders[0];
   return {
     tipsEnabled: input.tipsEnabled,
@@ -607,7 +677,7 @@ export function buildPublicBill(input: {
           order.paymentStatus === "paye"
             ? orderFoodCents(order)
             : paidCentsForOrder(order.id, input.payments),
-        tipCents: eurosToCents(order.tip),
+        tipCents: paidTipCentsForOrder(order.id, input.payments) ?? eurosToCents(order.tip),
         lines: order.lines.map((line, index) => {
           const open = lines.find((candidate) => candidate.orderId === order.id && candidate.lineIndex === index);
           const food = lineFoodCents(line);

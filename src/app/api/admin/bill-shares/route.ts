@@ -1,5 +1,5 @@
 import { requireSession } from "@/lib/auth";
-import { listOpenBillShares } from "@/lib/bill-store";
+import { listFloorBillShares, type StoredBillPayment } from "@/lib/bill-store";
 import { groupSharesForDashboard, type ShareView } from "@/lib/bill-split";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { cancelBillShare } from "@/lib/payments";
@@ -9,28 +9,33 @@ export const dynamic = "force-dynamic";
 
 const ID = /^[A-Za-z0-9_-]{8,40}$/;
 
-/** Parts encore ouvertes, pour l'écran de la salle : payée, en attente ou échouée. */
+/** Parts pour l'écran de la salle : ouvertes pendant le partage, puis l'historique du jour. */
 export async function GET() {
   const auth = await requireSession({ allowTeam: true });
   if ("response" in auth) return auth.response;
 
-  const payments = await listOpenBillShares(auth.session.restaurantId);
-  const groups = groupSharesForDashboard(
-    payments.map(
-      (payment): ShareView => ({
-        id: payment.id,
-        amountCents: payment.amountCents,
-        tipCents: payment.tipCents,
-        status: payment.status,
-        shareKind: payment.shareKind,
-        equalParts: payment.equalParts,
-        shareIndex: payment.shareIndex,
-        splitGroupId: payment.splitGroupId,
-        tableName: payment.tableName,
-      }),
-    ),
-  );
-  return Response.json({ groups });
+  const floor = await listFloorBillShares(auth.session.restaurantId);
+  return Response.json({
+    groups: groupSharesForDashboard(floor.open.flatMap(toShareView)),
+    history: groupSharesForDashboard(floor.history.flatMap(toShareView)),
+  });
+}
+
+function toShareView(payment: StoredBillPayment): ShareView[] {
+  if (payment.status === "expire") return [];
+  return [
+    {
+      id: payment.id,
+      amountCents: payment.amountCents,
+      tipCents: payment.tipCents,
+      status: payment.status,
+      shareKind: payment.shareKind,
+      equalParts: payment.equalParts,
+      shareIndex: payment.shareIndex,
+      splitGroupId: payment.splitGroupId,
+      tableName: payment.tableName,
+    },
+  ];
 }
 
 export async function POST(request: Request) {

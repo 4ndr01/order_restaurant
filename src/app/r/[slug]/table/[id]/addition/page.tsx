@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BillPay from "@/components/BillPay";
+import MenuLanguage from "@/components/MenuLanguage";
 import { guestOnlinePayment } from "@/lib/bill";
 import { DEMO_COUNTER_MESSAGE } from "@/lib/demo";
 import { loadGuestRestaurant } from "@/lib/demo-seed";
 import { guestMenuLocale } from "@/lib/guest-locale";
-import { MENU_COPY, fill } from "@/lib/menu-locale";
+import { MENU_COPY, fill, withMenuLang } from "@/lib/menu-locale";
 import { getTable } from "@/lib/repo";
 import { isStripeConfigured } from "@/lib/stripe";
 
@@ -30,14 +31,15 @@ export default async function TableBillPage({
 
   if (!guestOnlinePayment(restaurant) || !isStripeConfigured()) {
     return (
-      <main className="mx-auto w-full max-w-lg px-5 py-10">
+      <main lang={locale} className="mx-auto w-full max-w-lg px-5 py-10">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{table.name}</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{copy.billHeading}</h1>
+        <MenuLanguage locale={locale} label={copy.language} />
         <p className="mt-3 text-muted">
           {restaurant.isDemo ? DEMO_COUNTER_MESSAGE : copy.payInRoom}
         </p>
         <Link
-          href={`/r/${restaurant.slug}/table/${table.id}`}
+          href={withMenuLang(`/r/${restaurant.slug}/table/${table.id}`, locale)}
           className="mt-6 inline-block font-semibold text-brand underline"
         >
           {copy.backToMenu}
@@ -52,6 +54,7 @@ export default async function TableBillPage({
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
         {fill(copy.billWithTable, { table: table.name })}
       </h1>
+      <MenuLanguage locale={locale} label={copy.language} keep={{ paiement }} />
       <p className="mt-2 text-muted">{copy.billIntro}</p>
       <BillPay
         restaurantSlug={restaurant.slug}
@@ -60,7 +63,7 @@ export default async function TableBillPage({
         locale={locale}
       />
       <Link
-        href={`/r/${restaurant.slug}/table/${table.id}`}
+        href={withMenuLang(`/r/${restaurant.slug}/table/${table.id}`, locale)}
         className="mt-6 inline-block rounded-full bg-surface px-5 py-3 font-semibold"
       >
         {copy.orderSomethingElse}
