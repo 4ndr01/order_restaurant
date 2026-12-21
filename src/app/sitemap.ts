@@ -17,7 +17,6 @@ const PAGES: Array<{
 }> = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/demo", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/signup", changeFrequency: "monthly", priority: 0.9 },
   { path: "/tarif", changeFrequency: "monthly", priority: 0.8 },
   { path: "/commande-a-table-qr-code", changeFrequency: "monthly", priority: 0.8 },
   { path: "/paiement-a-table", changeFrequency: "monthly", priority: 0.8 },
@@ -44,7 +43,6 @@ const PAGES: Array<{
   { path: "/commande-a-table-bar-cafe", changeFrequency: "monthly", priority: 0.7 },
   { path: "/alternative-sunday", changeFrequency: "monthly", priority: 0.7 },
   { path: "/guide/qr-code-tables", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/login", changeFrequency: "monthly", priority: 0.6 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.4 },
   { path: "/cgu", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
   { path: "/cgv", changeFrequency: "yearly", priority: 0.3, lastModified: LEGAL_UPDATED },
