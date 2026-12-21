@@ -19,6 +19,8 @@ const noindexHeader = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 
 const NOINDEX_SOURCES = [
   "/api/:path*",
+  "/login",
+  "/signup",
   "/plateforme",
   "/plateforme/:path*",
   "/mot-de-passe-oublie",

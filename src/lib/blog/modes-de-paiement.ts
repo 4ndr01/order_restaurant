@@ -28,6 +28,7 @@ export const modesDePaiement = definePost({
         "Le montant de départ est celui des plats, en euros. Si le paiement en ligne est activé, le client peut tout payer, choisir ses articles, ou prendre une part égale du reste. Si le restaurant a ouvert le pourboire, le client ajoute 0 %, 5 %, 10 %, 15 % ou un montant libre : il est encaissé avec le paiement et inscrit à part. Aucune commission de plateforme n'est ajoutée.",
         "Cela change le moment où la salle est payée. Elle n'attend plus la fin du repas pour cette commande-là. En échange, un client qui hésite, qui pose le téléphone, ou dont la carte est refusée, n'a pas lancé la cuisine. La salle doit le savoir avant d'activer l'option : ce n'est pas le même rythme qu'un envoi immédiat suivi d'un règlement au comptoir.",
       ],
+      links: [{ href: "/paiement-a-table", label: "paiement à table" }],
     },
     {
       id: "destinataire",

@@ -127,6 +127,13 @@ export default function BarCafeOrderPage() {
                 ]}
               >
                 <p className="mt-4 text-base leading-relaxed">
+                  Au comptoir comme en terrasse, le client peut aussi régler depuis son téléphone : le détail du{" "}
+                  <Link href="/paiement-a-table" className="font-semibold text-brand hover:underline">
+                    paiement à table
+                  </Link>{" "}
+                  décrit le scan, l&apos;addition et le règlement par carte, Apple Pay ou Google Pay.
+                </p>
+                <p className="mt-4 text-base leading-relaxed">
                   <Link href="/paiement-a-table" className="font-semibold text-brand hover:underline">
                     Voir le paiement à table
                   </Link>

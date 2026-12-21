@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import { publicSiteUrl } from "@/lib/base-url";
 
 /**
- * Le sitemap liste les pages publiques : accueil, inscription, tarif, guides,
- * pages villes, index des villes, blog, connexion et mentions. /tarif est
+ * Le sitemap liste les pages publiques : accueil, tarif, guides,
+ * pages villes, index des villes, blog et mentions. /tarif est
  * une page à part, en plus de la section /#tarif de l'accueil.
+ * Connexion et inscription restent hors sitemap : ce sont des pages de compte.
  *
  * /r/<slug>/menu n'est pas listé ici : Google peut l'explorer et y lire le
  * noindex. Ces menus sont des interfaces de commande (QR code, plats saisis

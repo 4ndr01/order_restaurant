@@ -17,8 +17,8 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const title = "Modes de paiement restaurant : encaissez sans attendre";
-const description = `Modes de paiement restaurant : carte, Apple Pay, Google Pay ou au comptoir. Paiement à table sur votre compte Stripe, sans commission. Essayez ${TRIAL_DAYS} jours.`;
+const title = "Paiement à table restaurant, sans commission | We Good Kim";
+const description = `Encaissez à table sans commission : vos clients paient par QR code, carte, Apple Pay ou Google Pay. Essai ${TRIAL_DAYS} jours.`;
 
 export const metadata: Metadata = publicPageMetadata({
   title,
@@ -66,6 +66,18 @@ const METHODS: { title: string; text: string }[] = [
 ];
 
 const FAQ: FaqItem[] = [
+  {
+    q: "Comment payer en scannant un QR code ?",
+    a: "Le client scanne le QR code de sa table, lit le menu, envoie sa commande, puis voit l'addition. Si le paiement en ligne est activé, il paie par carte, Apple Pay ou Google Pay sur la page Stripe du restaurant. L'affichage d'Apple Pay ou de Google Pay dépend de son appareil et de Stripe. Sans paiement en ligne, il commande et règle en salle.",
+  },
+  {
+    q: "Comment fonctionne le paiement par QR code restaurant ?",
+    a: "Chaque table a son QR code. Le client le scanne, compose sa commande, voit l'addition, puis paie sur le compte Stripe du restaurant. We Good Kim n'ajoute pas de commission. Quand le paiement en ligne est activé, la cuisine ne voit la commande qu'une fois le paiement confirmé.",
+  },
+  {
+    q: "Le client peut-il payer par QR code restaurant depuis la table ?",
+    a: "Oui, dès que le paiement en ligne est activé. Il n'installe pas d'application. Il scanne le QR code, voit l'addition, et paie par carte, Apple Pay ou Google Pay. Sans cette activation, le même code sert à commander, et le règlement se fait en salle.",
+  },
   {
     q: "Quels sont les modes de paiement dans un restaurant ?",
     a: "Une salle en utilise souvent plusieurs. Avec le paiement en ligne, le client paie par carte, Apple Pay ou Google Pay sur la page Stripe du restaurant, depuis le QR code de la table. L'affichage d'Apple Pay ou de Google Pay dépend de son appareil et de Stripe. Sans paiement en ligne, il envoie sa commande et règle au comptoir, en espèces ou par terminal apporté à table. Le logiciel ne remplace pas ce terminal.",
@@ -127,7 +139,7 @@ export default function TablePaymentPage() {
               Paiement à table
             </p>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              Modes de paiement au restaurant : le paiement à table
+              Paiement à table au restaurant
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
               {`Le paiement à table par QR code est l'un des modes de paiement du restaurant : le client règle sa commande sur son téléphone avant que la cuisine ne la voie. L'argent est encaissé sur le compte Stripe du restaurant. ${BRAND_NAME} ne prend pas de commission sur ce paiement et ne conserve pas les fonds. L'abonnement du logiciel reste à part : ${PRICE} après ${TRIAL_DAYS} jours d'essai. Le paiement en ligne est facultatif : sans lui, la même carte sert à commander, et le règlement se fait en salle.`}
@@ -159,6 +171,29 @@ export default function TablePaymentPage() {
                   <Link href="/menu-qr-code-restaurant" className="font-semibold text-brand hover:underline">
                     Ce que le client lit sur le menu avant de payer
                   </Link>
+                </p>
+              </ArticleSection>
+
+              <ArticleSection
+                id="qr-code"
+                title="Payer en scannant un QR code"
+                paragraphs={[
+                  "Côté client, payer en scannant un QR code tient en trois gestes, quand le paiement en ligne est activé. Rien ne s'installe, et aucun compte client n'est demandé.",
+                ]}
+              >
+                <ol className="mt-4 list-decimal space-y-3 pl-5 text-base leading-relaxed text-foreground/90">
+                  <li>
+                    Le client scanne le QR code de la table avec l&apos;appareil photo. Le menu s&apos;ouvre dans le navigateur, avec le nom de la table déjà choisi.
+                  </li>
+                  <li>
+                    Il compose sa commande, puis il voit l&apos;addition : le total, les articles qu&apos;il sélectionne, ou une part égale du reste.
+                  </li>
+                  <li>
+                    Il paie par carte, Apple Pay ou Google Pay. Le bouton ouvre Stripe Checkout, en français, sur le compte Stripe du restaurant. L&apos;affichage d&apos;Apple Pay ou de Google Pay dépend de son appareil et de Stripe.
+                  </li>
+                </ol>
+                <p className="mt-4 text-base leading-relaxed text-foreground/90">
+                  Le paiement par QR code restaurant porte sur les commandes composées sur ce menu. Le logiciel ne lit pas une note déjà ouverte sur une autre caisse. Sans paiement en ligne, le même scan sert à commander, et le client règle en salle.
                 </p>
               </ArticleSection>
 
