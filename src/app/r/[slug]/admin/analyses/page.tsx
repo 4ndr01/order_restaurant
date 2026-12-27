@@ -24,7 +24,7 @@ export default async function AnalyticsPage({ searchParams }: {
   if (!report) return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <h1 className="text-2xl font-bold">Analyses Premium</h1>
-      <p className="my-4">Les comparaisons de ventes et les classements sont réservés aux restaurants du pilote Premium actif.</p>
+      <p className="my-4">Les comparaisons de ventes et les classements sont réservés aux abonnés Premium.</p>
       <Link href={base + "/abonnement"} className="font-semibold text-brand underline">Voir mon abonnement</Link>
     </main>
   );

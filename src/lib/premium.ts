@@ -9,6 +9,13 @@ export function premiumPilotEnabled(restaurantId: string): boolean {
     !!premium && !!standard && premium !== standard;
 }
 
+export function premiumAvailable(restaurantId: string): boolean {
+  const id = process.env.STRIPE_PREMIUM_PRICE_ID?.trim();
+  const standard = process.env.STRIPE_PRICE_ID?.trim();
+  return premiumPilotEnabled(restaurantId) || (!!restaurantId && !!id && !!standard &&
+    id !== standard && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? ""));
+}
+
 export type PilotPrice = {
   id: string;
   currency: string;

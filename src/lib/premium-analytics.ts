@@ -2,13 +2,13 @@ import "server-only";
 import { sql } from "./db";
 import { parisDay } from "./format";
 import { PREMIUM_PLAN } from "./plans";
-import { premiumPilotEnabled } from "./premium";
+import { premiumAvailable } from "./premium";
 import type { Restaurant } from "./types";
 
 export function analyticsAllowed(r: Pick<Restaurant, "id" | "plan" | "isDemo" |
   "stripeSubscriptionId" | "stripeSubscriptionStatus" | "priceCents">) {
   return !r.isDemo && r.plan === PREMIUM_PLAN.id && r.priceCents === PREMIUM_PLAN.priceCents &&
-    !!r.stripeSubscriptionId && r.stripeSubscriptionStatus === "active" && premiumPilotEnabled(r.id);
+    !!r.stripeSubscriptionId && ["active", "trialing"].includes(r.stripeSubscriptionStatus ?? "") && premiumAvailable(r.id);
 }
 
 export const periods = [7, 30, 90] as const;

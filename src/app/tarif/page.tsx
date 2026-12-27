@@ -49,11 +49,11 @@ const INCLUDED = [
 const FAQ: FaqItem[] = [
   {
     q: "Faut-il une carte bancaire pour s'inscrire ?",
-    a: `Non. L'inscription demande le nom du restaurant, l'adresse du menu, un email et un mot de passe. Aucune carte n'est enregistrée. L'essai de ${TRIAL_DAYS} jours commence à la création du restaurant, avec le service complet.`,
+    a: `Non. L'inscription demande le nom du restaurant, l'adresse du menu, un email et un mot de passe. Aucune carte n'est enregistrée. L'essai de ${TRIAL_DAYS} jours commence à la création du restaurant, avec la formule Standard.`,
   },
   {
     q: "Que se passe-t-il à la fin de l'essai ?",
-    a: `Sans abonnement, les nouvelles commandes en ligne sont mises en pause. Le menu, les tables, les QR codes et les commandes déjà enregistrées restent en place. Vous rouvrez les commandes en souscrivant l'abonnement ${PLAN_LABEL} depuis la page Abonnement.`,
+    a: `Sans abonnement, les nouvelles commandes en ligne sont mises en pause. Le menu, les tables, les QR codes et les commandes déjà enregistrées restent en place. Vous rouvrez les commandes en choisissant Standard ou Premium depuis la page Abonnement.`,
   },
   {
     q: "Quand a lieu le premier prélèvement ?",
@@ -98,7 +98,7 @@ export default function PricingPage() {
               Tarif
             </p>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              {`Le tarif : ${PRICE}, après ${TRIAL_DAYS} jours d'essai`}
+              {`Dès ${PRICE}, après ${TRIAL_DAYS} jours d'essai`}
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
               {`${BRAND_NAME} tient la commande à table des restaurants en France : menu par QR code, écran cuisine, et paiement en ligne si vous le souhaitez. La formule ${PLAN_LABEL} est à ${PRICE}. L'essai de ${TRIAL_DAYS} jours commence à l'inscription et ne demande pas de carte.`}
@@ -135,9 +135,9 @@ export default function PricingPage() {
             <div className="mt-14 space-y-12">
               <ArticleSection
                 id="premium"
-                title={`Premium en préparation · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`}
+                title={`Premium · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`}
                 paragraphs={[
-                  "Premium reprendra la formule Standard avec une comparaison des ventes sur 7, 30 ou 90 jours, le classement des articles, les heures de pointe et l’export vers la caisse Square. Cette intégration est en test. Seule la formule Standard est ouverte à la souscription aujourd’hui.",
+                  "Premium inclut la formule Standard avec une comparaison des ventes sur 7, 30 ou 90 jours, le classement des articles, le panier moyen et les heures de pointe. Choisissez votre formule dans Abonnement lors de la souscription. Connexion à la caisse Square · Bientôt disponible.",
                 ]}
               />
               <ArticleSection

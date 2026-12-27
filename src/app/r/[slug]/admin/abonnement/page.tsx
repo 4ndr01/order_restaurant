@@ -14,7 +14,7 @@ import {
   subscriptionKeepsPaidPlan,
   subscriptionStatusLabel,
 } from "@/lib/plans";
-import { premiumPilotEnabled } from "@/lib/premium";
+import { premiumAvailable } from "@/lib/premium";
 import { getRestaurantById } from "@/lib/repo";
 import type { Restaurant } from "@/lib/types";
 
@@ -149,7 +149,7 @@ export default async function SubscriptionPage({
 
   const subscribeLabel = !billingOpen || subscribed || restaurant.isDemo
     ? null
-    : `S'abonner (${formatPublicPrice(ANNOUNCED_PLAN.priceCents)})`;
+    : `Choisir Standard (${formatPublicPrice(ANNOUNCED_PLAN.priceCents)})`;
   const manageLabel = restaurant.stripeCustomerId
     ? status === "past_due" || status === "unpaid"
       ? "Mettre à jour ma carte"
@@ -219,14 +219,13 @@ export default async function SubscriptionPage({
         <div className="mt-6 rounded-2xl border border-current/10 p-4">
           <h2 className="font-bold">Premium · {formatPublicPrice(PREMIUM_PLAN.priceCents)}</h2>
           <p className="mt-2 text-sm text-muted">
-            Standard avec analyse des ventes, panier moyen, articles populaires, heures de pointe et export des ventes réglées vers Square. La connexion à la caisse
-            est en test et ne traite aucune vente réelle. Votre abonnement reste inchangé.
+            Standard avec analyse des ventes, panier moyen, articles populaires et heures de pointe. Connexion à la caisse Square · Bientôt disponible.
           </p>
         </div>
         <SubscriptionActions
           subscribeLabel={subscribeLabel}
-          premiumLabel={premiumPilotEnabled(restaurant.id)
-            ? `Tester Premium · ${formatPublicPrice(PREMIUM_PLAN.priceCents)} (Stripe test)`
+          premiumLabel={premiumAvailable(restaurant.id)
+            ? `Choisir Premium · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`
             : null}
           manageLabel={manageLabel}
         />

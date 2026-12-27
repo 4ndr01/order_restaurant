@@ -82,7 +82,7 @@ test("49 € HT mensuels, TVA en sus, sans modifier Standard", () => {
   }
 });
 
-test("aucun Checkout Premium réel ou hors pilote, même en appel direct", async () => {
+test("protection du pilote et des tarifs identiques", async () => {
   const previous = process.env;
   try {
     process.env = { ...previous, STRIPE_PRICE_ID: "standard", STRIPE_PREMIUM_PRICE_ID: "premium",
@@ -90,12 +90,12 @@ test("aucun Checkout Premium réel ou hors pilote, même en appel direct", async
     const checkout = (id: string) => openSubscriptionCheckout({ id } as Restaurant,
       null, "https://example.org", "premium");
     assert.ok(premiumPilotEnabled("pilot"));
-    await assert.rejects(checkout("other"), /réservé au pilote/);
+    await assert.rejects(checkout("other"), /indisponible/);
     process.env.STRIPE_SECRET_KEY = "sk_live_example";
-    await assert.rejects(checkout("pilot"), /réservé au pilote/);
+    assert.ok(!premiumPilotEnabled("pilot"));
     process.env.STRIPE_SECRET_KEY = "sk_test_example";
     process.env.STRIPE_PREMIUM_PRICE_ID = "standard";
-    await assert.rejects(checkout("pilot"), /réservé au pilote/);
+    await assert.rejects(checkout("pilot"), /indisponible/);
   } finally {
     process.env = previous;
   }

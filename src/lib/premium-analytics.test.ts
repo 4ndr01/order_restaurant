@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { analyticsAllowed, calendar, periodFor, summarize } from "./premium-analytics";
 
-test("le pilote actif est isolé des autres restaurants et de Standard", () => {
+test("accès Premium en production et isolation du pilote de test", () => {
   const env = process.env;
   try {
     process.env = { ...env, STRIPE_PRICE_ID: "a", STRIPE_PREMIUM_PRICE_ID: "b",
@@ -12,11 +12,13 @@ test("le pilote actif est isolé des autres restaurants et de Standard", () => {
     assert.ok(analyticsAllowed(pilot));
     for (const change of [{ id: "other" }, { plan: "standard" }, { isDemo: true },
       { stripeSubscriptionStatus: "canceled" }, { stripeSubscriptionId: null },
-      { stripeSubscriptionStatus: "trialing" }, { priceCents: 2900 }]) {
+      { stripeSubscriptionStatus: "unpaid" }, { priceCents: 2900 }]) {
       assert.ok(!analyticsAllowed({ ...pilot, ...change }));
     }
     process.env.STRIPE_SECRET_KEY = "sk_live_example";
-    assert.ok(!analyticsAllowed(pilot));
+    assert.ok(analyticsAllowed({ ...pilot, id: "client" }));
+    assert.ok(analyticsAllowed({ ...pilot, stripeSubscriptionStatus: "trialing" }));
+    assert.ok(!analyticsAllowed({ ...pilot, plan: "standard" }));
   } finally { process.env = env; }
 });
 

@@ -16,7 +16,7 @@ import {
   saveRestaurantSubscription,
 } from "./repo";
 import { getStripe, isStripeConfigured } from "./stripe";
-import { matchesPremium, premiumPilotEnabled } from "./premium";
+import { matchesPremium, premiumAvailable } from "./premium";
 import { currentStripeMode } from "./stripe-mode";
 import type { Restaurant } from "./types";
 
@@ -123,7 +123,7 @@ async function assertConfiguredPrice(premium: boolean): Promise<string> {
     price.active &&
     price.currency === "eur" &&
     price.unit_amount === plan.priceCents &&
-    (!premium || (!price.livemode && matchesPremium(price, priceId))) &&
+    (!premium || (price.livemode === (currentStripeMode() === "live") && matchesPremium(price, priceId))) &&
     recurring?.interval === "month" &&
     (recurring.interval_count ?? 1) === 1;
   if (!matches) {
@@ -299,8 +299,8 @@ export async function openSubscriptionCheckout(
   baseUrl: string,
   tier: "standard" | "premium" = "standard",
 ): Promise<string> {
-  if (tier === "premium" && !premiumPilotEnabled(restaurant.id)) {
-    throw new BillingRequestError("Premium est réservé au pilote en mode test.", 403);
+  if (tier === "premium" && !premiumAvailable(restaurant.id)) {
+    throw new BillingRequestError("Premium est indisponible pour le moment.", 403);
   }
   const plan = tier === "premium" ? PREMIUM_PLAN : PAID_PLAN;
   if (restaurant.isDemo) {
@@ -331,6 +331,22 @@ export async function openSubscriptionCheckout(
     }
   }
 
+  let previousCheckout = "";
+  // Un changement de choix doit invalider le lien de paiement de l’autre formule.
+  if (premiumAvailable(restaurant.id)) {
+    const sessions = await getStripe().checkout.sessions.list({
+      customer: customerId, limit: 20,
+    });
+    for (const session of sessions.data) {
+      if (session.mode !== "subscription" || session.metadata?.purpose !== "platform_subscription" ||
+          session.metadata.restaurant_id !== restaurant.id) continue;
+      previousCheckout ||= session.id;
+      if (session.status !== "open") continue;
+      if ((session.metadata.plan ?? "standard") === tier && session.url) return session.url;
+      await getStripe().checkout.sessions.expire(session.id);
+    }
+  }
+
   // L'essai a déjà commencé à l'inscription. On ne redonne pas 14 jours :
   // Checkout reprend la date de fin restante, ou rien si elle est passée.
   const trialEnd = stripeCheckoutTrialEnd(
@@ -341,7 +357,7 @@ export async function openSubscriptionCheckout(
   const page = subscriptionPage(baseUrl, restaurant.slug);
   // Le préfixe change avec les paramètres : Stripe refuse une clé d'idempotence
   // réutilisée si le corps n'est plus le même (ici, l'ajout de la TVA).
-  const key = idempotencyKey(`billing-checkout-tva-${restaurant.id}${tier === "premium" ? "-premium" : ""}`);
+  const key = idempotencyKey(`billing-v2-${restaurant.id}-${previousCheckout}`);
   // TVA 20 % en sus du Price HT, pour ce nouvel abonnement
   // seulement. `default_tax_rates` est copié sur l'abonnement : chaque facture
   // suivante le reprend. Un `tax_rates` sur la ligne l'emporterait et
@@ -359,7 +375,7 @@ export async function openSubscriptionCheckout(
       // sinon le premier prélèvement échouerait faute de moyen de paiement.
       payment_method_collection: "always",
       line_items: [{ price: priceId, quantity: 1 }],
-      metadata: { restaurant_id: restaurant.id, purpose: "platform_subscription" },
+      metadata: { restaurant_id: restaurant.id, purpose: "platform_subscription", plan: tier },
       subscription_data: {
         metadata: { restaurant_id: restaurant.id },
         description: `Abonnement ${plan.label} : ${restaurant.name}`,
@@ -440,7 +456,8 @@ export async function applyPlatformSubscription(subscription: Stripe.Subscriptio
   }
   const fallback = planForSubscriptionStatus(subscription.status);
   const items = subscription.items?.data ?? [];
-  const isPremium = fallback.id === PAID_PLAN.id && !subscription.livemode &&
+  const isPremium = fallback.id === PAID_PLAN.id &&
+    subscription.livemode === (currentStripeMode() === "live") &&
     items.length === 1 && matchesPremium(items[0].price, process.env.STRIPE_PREMIUM_PRICE_ID?.trim() ?? "") &&
     items[0].price.id !== subscriptionPriceId();
   const plan = isPremium ? PREMIUM_PLAN : fallback;
