@@ -19,3 +19,10 @@ test("l’import IA bloqué affiche sa raison, sans bouton de téléversement, a
   assert.ok(html.includes('href="#import-menu"'));
   assert.doesNotMatch(html, /type="file"/);
 });
+
+test("les micro-interactions ne rendent pas les étapes futures actives et ne remplacent pas les états accessibles", () => {
+  const html = renderToStaticMarkup(createElement(AiMenuImport, { availability: { allowed: true }, onImported: async () => {} }));
+  assert.equal((html.match(/aria-current="step"/g) ?? []).length, 1);
+  assert.equal((html.match(/motion-feedback/g) ?? []).length, 1);
+  assert.match(html, /<button[^>]*class="motion-control[^>]*disabled=""[^>]*>Analyser ma carte<\/button>/);
+});

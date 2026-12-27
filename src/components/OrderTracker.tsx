@@ -160,7 +160,7 @@ export default function OrderTracker({
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
         Commande n° {order.reference} · {formatTime(order.createdAt)}
       </p>
-      <h1 key={order.status} className="mt-2 animate-fade-in text-3xl font-extrabold tracking-tight">
+      <h1 key={order.status} className="mt-2 motion-enter text-3xl font-extrabold tracking-tight">
         {STATUS_LABELS[order.status]}
       </h1>
       <p className="mt-2 text-muted">{hint}</p>
@@ -169,7 +169,7 @@ export default function OrderTracker({
         <ol className="card-float-sm mt-8 space-y-3 rounded-3xl bg-surface p-5">
           {TIMELINE.map((step, index) => {
             const done = index <= currentStep;
-            // Pulsation discrète tant que la commande attend d'être servie.
+            // Quelques pulsations à l’arrivée au statut prêt, puis l’état reste lisible.
             const ready = done && index === currentStep && order.status === "prete";
             return (
               <li key={step} className="flex items-center gap-3">

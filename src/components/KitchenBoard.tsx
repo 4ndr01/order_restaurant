@@ -378,7 +378,8 @@ export default function KitchenBoard({
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${BADGE_STYLES[order.status]}`}
+                    key={order.status}
+                    className={`motion-feedback rounded-full px-3 py-1 text-xs font-bold ${BADGE_STYLES[order.status]}`}
                   >
                     {STATUS_LABELS[order.status]}
                   </span>

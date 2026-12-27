@@ -177,7 +177,7 @@ export function KitchenMockup() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto flex w-full max-w-xl select-none flex-col items-center gap-6 sm:flex-row sm:items-end sm:gap-0"
+      className="motion-reveal mx-auto flex w-full max-w-xl select-none flex-col items-center gap-6 sm:flex-row sm:items-end sm:gap-0"
     >
       <div className="card-float w-full max-w-sm rounded-3xl bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
@@ -230,7 +230,7 @@ export function KitchenMockup() {
   );
 }
 
-/** Aperçu décoratif, sans chargement d'image, script, animation ni données réelles. */
+/** Aperçu décoratif, animé en CSS uniquement, sans image, script ni données réelles. */
 export function ProductOverviewMockup() {
   const stats = [
     { label: "Commandes", value: "8" },
@@ -239,7 +239,7 @@ export function ProductOverviewMockup() {
   ];
   return (
     <div aria-hidden="true" className="grid min-w-0 items-center gap-3 select-none sm:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)]">
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="motion-enter min-w-0 overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-xs text-muted">
           <span className="flex gap-1"><span className="size-1.5 rounded-full bg-line" /><span className="size-1.5 rounded-full bg-line" /><span className="size-1.5 rounded-full bg-line" /></span>
           <span className="truncate">We Good Kim · Espace restaurant</span>
@@ -264,7 +264,7 @@ export function ProductOverviewMockup() {
           <p className="mt-4 text-[10px] text-muted">Exemple d’interface · données fictives</p>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-[14rem] rounded-[1.9rem] bg-foreground p-1.5">
+      <div className="motion-enter mx-auto w-full max-w-[14rem] rounded-[1.9rem] bg-foreground p-1.5">
         <div className="min-h-[15.5rem] rounded-[1.55rem] bg-surface px-3 pb-4 pt-3">
           <div className="relative flex items-center justify-between">
             <span className="text-[9px] font-semibold">12:45</span>

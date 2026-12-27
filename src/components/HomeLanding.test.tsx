@@ -18,3 +18,13 @@ test("la refonte conserve les titres indexables, le maillage et les données FAQ
   assert.match(html, /cuisine reçoit tout en direct/);
   assert.match(html, /sans commission/);
 });
+
+test("la vitrine conserve les contenus visibles dès le rendu, avec des classes de mouvement progressif", () => {
+  const html = renderToStaticMarkup(createElement(HomeLanding));
+  assert.match(html, /class="marketing-motion\b/);
+  assert.match(html, /class="motion-enter\b/);
+  assert.match(html, /class="motion-reveal\b/);
+  assert.match(html, /class="motion-control\b/);
+  assert.match(html, /<h1[^>]*>.*Vos clients commandent depuis leur table\./);
+  assert.match(html, /<h2[^>]*>La commande à table en trois étapes<\/h2>/);
+});

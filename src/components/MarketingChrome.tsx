@@ -25,10 +25,10 @@ export const DEMO_HREF = "/demo";
 export const DEMO_CTA = "Essayer la démo";
 
 export const secondaryCta =
-  "min-h-12 items-center justify-center rounded-full border border-line bg-surface px-6 text-center text-base font-semibold text-foreground transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "motion-control min-h-12 items-center justify-center rounded-full border border-line bg-surface px-6 text-center text-base font-semibold text-foreground transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export const primaryCta =
-  "min-h-12 items-center justify-center rounded-full bg-foreground px-6 text-center text-base font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "motion-control min-h-12 items-center justify-center rounded-full bg-foreground px-6 text-center text-base font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const CITIES_ALPHA = [...CITY_DIRECTORY].sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
@@ -219,7 +219,7 @@ export function MarketingFooter() {
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col pb-32 sm:pb-0">
+    <div className="marketing-motion flex min-h-full flex-1 flex-col pb-32 sm:pb-0">
       <a
         href="#contenu"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-white"
@@ -251,7 +251,7 @@ export function TrialBand() {
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
           <Link
             href="/signup"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-surface px-6 font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"
+            className="motion-control inline-flex min-h-12 w-full items-center justify-center rounded-full bg-surface px-6 font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto"
           >
             {TRIAL_CTA}
           </Link>
