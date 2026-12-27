@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import PdfMenuPreview from "@/components/PdfMenuPreview";
 import AllergenPicker from "@/components/AllergenPicker";
+import { allergenLabels } from "@/lib/allergens";
 import { api } from "@/lib/client";
 import {
-  MENU_AI_MAX_FILE_BYTES, MENU_AI_MAX_ITEMS, MENU_AI_MAX_PAGES, reviewedMenuCsv, toMenuAiDraft,
+  MENU_AI_MAX_FILE_BYTES, MENU_AI_MAX_ITEMS, MENU_AI_MAX_PAGES, canCommitMenuAi, reviewedMenuCsv, toMenuAiDraft,
   type ExtractedMenuItem, type MenuAiDraftItem,
 } from "@/lib/menu-ai-draft";
 
@@ -78,7 +79,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
     setDraft((current) => [...current, {
       id,
       category: "", name: "", price: "", description: "", allergenEvidence: "", note: "",
-      included: true, allergens: [], allergensReviewed: false,
+      included: true, allergens: [],
     }]);
   }
 
@@ -110,7 +111,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
     const ready = reviewedMenuCsv(draft);
     setErrors(ready.errors); setConfirmed(false); setValidatedCsv(null); setError(null);
     if (ready.fatal || Object.keys(ready.errors).length) {
-      setError(ready.fatal ?? "Vérifiez les lignes à corriger, notamment les allergènes de chaque plat sélectionné.");
+      setError(ready.fatal ?? "Vérifiez les lignes à corriger avant de continuer.");
       setExpandedId(ready.selected.find((item) => ready.errors[item.id]?.length)?.id ?? null);
       return;
     }
@@ -126,7 +127,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
 
   async function save() {
     const ready = reviewedMenuCsv(draft);
-    if (!validatedCsv || ready.csv !== validatedCsv || ready.fatal || Object.keys(ready.errors).length || !confirmed || lock.current) return;
+    if (!validatedCsv || !canCommitMenuAi(ready, validatedCsv, confirmed) || lock.current) return;
     setBusy("save"); lock.current = true; setError(null); setSuccess(null);
     try {
       const result = await api<CsvPreview>("/api/admin/menu/import", { method: "POST", body: JSON.stringify({ csv: validatedCsv, commit: true }) });
@@ -226,11 +227,11 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                   <button type="button" className={secondary} disabled={busy !== null || draft.length >= MENU_AI_MAX_ITEMS} onClick={addMissingItem}>+ Ajouter un plat</button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold" aria-live="polite">
-                  <span className="rounded-full bg-brand-soft px-3 py-1 text-brand">{readyCount} prêt(s)</span>
-                  <span className="rounded-full bg-accent-soft px-3 py-1 text-accent-strong">{needsReview} à vérifier</span>
+                  <span className="rounded-full bg-brand-soft px-3 py-1 text-brand">{readyCount} sans erreur de saisie</span>
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-accent-strong">{needsReview} à corriger</span>
                   {draft.length !== selectedCount && <span className="rounded-full bg-background px-3 py-1 text-muted">{draft.length - selectedCount} exclu(s)</span>}
                 </div>
-                <p className="mt-4 rounded-xl bg-accent-soft p-3 text-sm leading-relaxed text-accent-strong">L’IA peut se tromper ou manquer un plat. Vérifiez les prix et les allergènes à partir de vos recettes : ils ne sont jamais validés automatiquement.</p>
+                <p className="mt-4 rounded-xl bg-accent-soft p-3 text-sm leading-relaxed text-accent-strong">L’IA peut se tromper ou manquer un plat. Renseignez les allergènes de chaque plat à partir de sa recette, puis confirmez une seule fois à la fin. Aucun allergène n’est déduit automatiquement.</p>
                 <fieldset disabled={busy !== null} className="mt-4 divide-y divide-line border-y border-line">
                   {draft.map((item, index) => {
                     const expanded = item.included && expandedId === item.id;
@@ -247,7 +248,8 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                             <span className="min-w-0 flex-1">
                               <span className="block break-words text-sm font-semibold">{item.name || "Nom à renseigner"}</span>
                               {item.description && <span className="mt-0.5 block truncate text-xs text-muted">{item.description}</span>}
-                              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${!item.included ? "bg-background text-muted" : invalid ? "bg-accent-soft text-accent-strong" : "bg-brand-soft text-brand"}`}>{!item.included ? "Exclu" : invalid ? item.allergensReviewed ? "À corriger" : "Allergènes à vérifier" : "Vérifié"}</span>
+                              {item.included && <span className="mt-1 block break-words text-xs text-muted">{item.allergens.length ? `Allergènes : ${allergenLabels(item.allergens).join(", ")}` : "Aucun allergène renseigné"}</span>}
+                              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${!item.included ? "bg-background text-muted" : invalid ? "bg-accent-soft text-accent-strong" : "bg-brand-soft text-brand"}`}>{!item.included ? "Exclu" : invalid ? "À corriger" : "Saisie valide"}</span>
                             </span>
                             <span className="max-w-[35%] shrink-0 break-words text-right text-sm font-semibold">{item.price ? `${item.price} €` : "Prix manquant"}</span>
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className={`size-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
@@ -256,14 +258,13 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                         {expanded && (
                           <div id={`ai-row-${item.id}`} className="mt-3 grid gap-3 rounded-xl bg-background p-3 sm:grid-cols-2 sm:p-4">
                             <label className="text-sm font-semibold">Catégorie<input className={field} maxLength={40} value={item.category} onChange={(event) => update(item.id, { category: event.target.value })} /></label>
-                            <label className="text-sm font-semibold">Nom du plat<input className={field} maxLength={80} value={item.name} onChange={(event) => update(item.id, { name: event.target.value, allergensReviewed: false })} /></label>
-                            <label className="text-sm font-semibold sm:col-span-2">Description<textarea className={field} rows={2} maxLength={200} value={item.description} onChange={(event) => update(item.id, { description: event.target.value, allergensReviewed: false })} /></label>
+                            <label className="text-sm font-semibold">Nom du plat<input className={field} maxLength={80} value={item.name} onChange={(event) => update(item.id, { name: event.target.value })} /></label>
+                            <label className="text-sm font-semibold sm:col-span-2">Description<textarea className={field} rows={2} maxLength={200} value={item.description} onChange={(event) => update(item.id, { description: event.target.value })} /></label>
                             <label className="text-sm font-semibold">Prix en euros<input className={field} inputMode="decimal" placeholder="Ex. 12,50" value={item.price} onChange={(event) => update(item.id, { price: event.target.value })} /></label>
                             {item.note && <p className="self-end rounded-xl bg-accent-soft p-2 text-sm text-accent-strong">À vérifier : {item.note}</p>}
                             <div className="sm:col-span-2">
                               {item.allergenEvidence && <p className="mb-2 text-sm text-muted">Mention lue sur la carte (à contrôler) : {item.allergenEvidence}</p>}
-                              <div className="rounded-xl border border-line bg-surface p-3"><AllergenPicker value={item.allergens} onChange={(allergens) => update(item.id, { allergens, allergensReviewed: false })} /></div>
-                              <label className="mt-3 flex items-start gap-2 text-sm text-muted"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand" checked={item.allergensReviewed} onChange={(event) => update(item.id, { allergensReviewed: event.target.checked })} />J’ai vérifié les allergènes de ce plat à partir de sa recette, y compris si aucun n’est présent.</label>
+                              <div className="rounded-xl border border-line bg-surface p-3"><AllergenPicker value={item.allergens} onChange={(allergens) => update(item.id, { allergens })} /></div>
                             </div>
                             {errors[item.id]?.length > 0 && <ul className="sm:col-span-2 text-sm text-red-700" role="alert">{errors[item.id].map((message) => <li key={message}>{message}</li>)}</ul>}
                             <button type="button" className={`${secondary} sm:col-span-2`} onClick={() => setExpandedId(null)}>Terminer la modification</button>
@@ -287,12 +288,12 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
               <h3 className="mt-3 text-xl font-semibold tracking-tight">{selectedCount} plat(s) prêt(s) à importer.</h3>
               <p className="mt-2 text-sm text-muted">Les plats sélectionnés seront ajoutés à votre carte existante. Les anciens plats sont conservés.</p>
               <ul className="mt-4 max-h-60 divide-y divide-line overflow-y-auto rounded-xl border border-line">
-                {review.selected.map((item) => <li key={item.id} className="flex justify-between gap-4 p-3 text-sm"><span className="min-w-0 break-words font-medium">{item.name}</span><span className="shrink-0">{item.price} €</span></li>)}
+                {review.selected.map((item) => <li key={item.id} className="flex justify-between gap-4 p-3 text-sm"><div className="min-w-0"><span className="break-words font-medium">{item.name}</span><p className="mt-1 break-words text-xs text-muted">{item.allergens.length ? `Allergènes : ${allergenLabels(item.allergens).join(", ")}` : "Aucun allergène renseigné"}</p></div><span className="shrink-0">{item.price} €</span></li>)}
               </ul>
-              <label className="mt-4 flex items-start gap-3 rounded-xl bg-brand-soft p-4 text-sm leading-relaxed"><input type="checkbox" checked={confirmed} disabled={busy !== null} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-brand" />J’ai relu le document et vérifié les noms, prix, descriptions et allergènes. Je confirme l’ajout des plats sélectionnés : ils seront visibles sur la carte.</label>
+              <label className="mt-4 flex items-start gap-3 rounded-xl bg-brand-soft p-4 text-sm leading-relaxed"><input type="checkbox" checked={confirmed} disabled={busy !== null} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-brand" />J’ai relu tous les plats sélectionnés, leurs noms, prix et descriptions. J’ai vérifié les allergènes de chaque plat à partir de sa recette, y compris ceux sans allergène renseigné. Je confirme leur publication sur ma carte.</label>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <button type="button" className={secondary} disabled={busy !== null} onClick={() => { setValidatedCsv(null); setConfirmed(false); }}>Revenir au brouillon</button>
-                <button type="button" className={primary} disabled={!confirmed || busy !== null} onClick={() => void save()}>{busy === "save" ? "Enregistrement…" : `Importer ${selectedCount} plat(s)`}</button>
+                <button type="button" className={primary} disabled={!canCommitMenuAi(review, validatedCsv, confirmed) || busy !== null} onClick={() => void save()}>{busy === "save" ? "Enregistrement…" : `Importer ${selectedCount} plat(s)`}</button>
               </div>
             </div>
           )}

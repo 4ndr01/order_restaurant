@@ -18,7 +18,6 @@ export type MenuAiDraftItem = ExtractedMenuItem & {
   id: number;
   included: boolean;
   allergens: Allergen[];
-  allergensReviewed: boolean;
 };
 
 /** Une valeur absente reste à compléter, jamais un prix à zéro par défaut. */
@@ -50,7 +49,7 @@ export function parseMenuAnnotation(annotation: unknown): ExtractedMenuItem[] {
 }
 
 export function toMenuAiDraft(items: readonly ExtractedMenuItem[]): MenuAiDraftItem[] {
-  return items.map((item, index) => ({ ...item, id: index + 1, included: true, allergens: [], allergensReviewed: false }));
+  return items.map((item, index) => ({ ...item, id: index + 1, included: true, allergens: [] }));
 }
 
 function csvValue(value: string): string {
@@ -67,8 +66,13 @@ export function reviewedMenuCsv(draft: readonly MenuAiDraftItem[]): { csv: strin
   const errors: Record<number, string[]> = {};
   for (const [index, item] of selected.entries()) {
     const rowErrors = [...(parsed.rows[index]?.errors ?? [])];
-    if (!item.allergensReviewed) rowErrors.push("Confirmez les allergènes de ce plat à partir de sa recette.");
     if (rowErrors.length) errors[item.id] = rowErrors;
   }
   return { csv, selected, errors, fatal: parsed.fatal };
+}
+
+/** Une seule confirmation explicite, liée au brouillon prévisualisé et inchangé. */
+export function canCommitMenuAi(review: ReturnType<typeof reviewedMenuCsv>, validatedCsv: string | null, confirmed: boolean): boolean {
+  return confirmed && validatedCsv !== null && review.csv === validatedCsv
+    && review.selected.length > 0 && !review.fatal && Object.keys(review.errors).length === 0;
 }
