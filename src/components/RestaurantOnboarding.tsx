@@ -13,12 +13,13 @@ const secondary = "inline-flex min-h-11 items-center justify-center rounded-full
 const confirmButton = "min-h-11 rounded-full border border-line px-4 py-2 text-sm font-semibold text-foreground hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function RestaurantOnboarding({
-  restaurantId, slug, firstTableId, facts,
+  restaurantId, slug, firstTableId, facts, aiImportEnabled = false,
 }: {
   restaurantId: string;
   slug: string;
   firstTableId: string | null;
   facts: OnboardingFacts;
+  aiImportEnabled?: boolean;
 }) {
   const key = onboardingStorageKey(restaurantId);
   const [fallback, setFallback] = useState(EMPTY_ONBOARDING_JSON);
@@ -60,10 +61,10 @@ export default function RestaurantOnboarding({
   const steps: { id: OnboardingStep; title: string; description: string; confirmLabel: string; blocked?: string; actions: React.ReactNode }[] = [
     {
       id: "menu", title: "Personnalisez votre carte",
-      description: "Remplacez ou retirez les plats d’exemple, vérifiez les prix et les allergènes de vos recettes. Importez votre CSV si vous disposez déjà d’une carte numérique.",
+      description: `Remplacez ou retirez les plats d’exemple, vérifiez les prix et les allergènes de vos recettes. ${aiImportEnabled ? "Importez votre photo ou PDF grâce à l’IA, ou utilisez votre CSV." : "Importez votre CSV si vous disposez déjà d’une carte numérique."}`,
       confirmLabel: "Ma carte a été vérifiée",
       blocked: facts.availableItems === 0 ? "Ajoutez au moins un plat disponible dans votre carte." : undefined,
-      actions: <><Link href={`${base}/menu`} className={primary} prefetch={false}>Modifier ma carte</Link><Link href={`${base}/menu#import-menu`} className={secondary} prefetch={false}>Importer un CSV</Link><Link href={`/r/${slug}/menu`} className={secondary} target="_blank" rel="noopener" prefetch={false}>Aperçu client</Link></>,
+      actions: <>{aiImportEnabled && <Link href={`${base}/menu#import-ia`} className={primary} prefetch={false}>Importer ma carte avec l’IA</Link>}<Link href={`${base}/menu`} className={aiImportEnabled ? secondary : primary} prefetch={false}>Modifier ma carte</Link><Link href={`${base}/menu#import-menu`} className={secondary} prefetch={false}>Importer un CSV</Link><Link href={`/r/${slug}/menu`} className={secondary} target="_blank" rel="noopener" prefetch={false}>Aperçu client</Link></>,
     },
     {
       id: "tables", title: "Préparez vos tables et QR codes",

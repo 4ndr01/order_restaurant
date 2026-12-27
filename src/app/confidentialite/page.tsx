@@ -16,6 +16,7 @@ const PROCESSORS = [
   { name: "Neon", role: "Hébergement de la base de données", location: "eu-central-1, Francfort (Union européenne)" },
   { name: "Resend", role: "Envoi des emails (reçus, mot de passe oublié)", location: "États-Unis" },
   { name: "Stripe", role: "Abonnement du restaurant et paiement en ligne des commandes", location: "Union européenne et États-Unis" },
+  { name: "Mistral AI", role: "Analyse facultative des documents de carte à la demande du restaurateur (si l’option IA est activée)", location: "Endpoint de traitement européen" },
   { name: "Umami", role: "Mesure d'audience anonyme des pages publiques, sans cookie", location: "Selon la région du compte Umami" },
 ];
 
@@ -51,6 +52,14 @@ export default function PrivacyPage() {
           <strong>Restaurateurs :</strong> email, nom du restaurant et mot de passe (stocké sous
           forme chiffrée irréversible, jamais en clair). Ces données servent à gérer votre compte
           et à vous contacter au sujet du service. Base légale : l&apos;exécution du contrat.
+        </p>
+        <p>
+          <strong>Import IA facultatif :</strong> si vous choisissez cette option, le document de
+          votre carte est transmis à Mistral AI pour en extraire un brouillon que vous pouvez
+          corriger. Ne transmettez pas de données de clients, de pièces d&apos;identité ni de documents
+          confidentiels. Le fichier d&apos;origine n&apos;est pas stocké dans la base de données de
+          We Good Kim. Les données de menu que vous confirmez sont enregistrées dans votre espace.
+          Le traitement par le fournisseur est soumis à ses propres conditions.
         </p>
         <p>
           <strong>Clients des restaurants :</strong> contenu de la commande, table, précisions
