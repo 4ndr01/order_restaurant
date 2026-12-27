@@ -1,8 +1,4 @@
-/**
- * Monogramme WGK, tiré du logo fourni (public/brand/wegoodkim-logo.jpg).
- * Les icônes d'onglet (src/app/favicon.ico, icon.png, apple-icon.png) et
- * celles du manifeste reprennent la même image.
- */
+/** W sourire de We Good Kim, décliné aussi en favicon et icônes mobiles. */
 export default function BrandMark({ className = "h-8 w-8 shrink-0" }: { className?: string }) {
   return (
     // Petite image déjà optimisée : le composant Image de Next.js n'apporte rien ici.
