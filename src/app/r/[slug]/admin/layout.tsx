@@ -87,6 +87,7 @@ export default async function AdminLayout({
           surfaceOpen("orders") || surfaceOpen("export")
             ? { href: base, label: "Tableau de bord" }
             : null,
+          { href: `${base}/demarrage`, label: "Démarrage" },
           surfaceOpen("kitchen") ? { href: `${base}/cuisine`, label: "Cuisine" } : null,
           surfaceOpen("menu") ? { href: `${base}/menu`, label: "Menu" } : null,
           surfaceOpen("tables") ? { href: `${base}/tables`, label: "QR codes" } : null,

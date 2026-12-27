@@ -53,7 +53,7 @@ Les commandes en cours s'affichent avec la table, l'heure, le détail des plats 
 
 ### 4. L'inscription (`/signup`, `/login`)
 
-Créer un compte crée aussi le restaurant associé (nom, slug unique, menu de démarrage). La connexion se fait par email/mot de passe (mot de passe haché avec scrypt, jamais stocké en clair).
+Créer un compte crée aussi le restaurant associé (nom, slug unique, menu de démarrage). Le propriétaire arrive ensuite sur le guide `/r/<slug>/admin/demarrage` : carte, tables et QR codes, mode de paiement puis préparation du service. Les confirmations du guide sont conservées sur son navigateur, par restaurant ; aucune nouvelle donnée de progression n’est stockée en base. Les confirmations ne modifient pas les réglages, un restaurateur peut passer le guide et le rouvrir ensuite. La connexion se fait par email/mot de passe (mot de passe haché avec scrypt, jamais stocké en clair).
 
 ## Les QR codes
 

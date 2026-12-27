@@ -77,14 +77,21 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
       <h1 className="text-2xl font-extrabold tracking-tight">{restaurant?.name}</h1>
       <p className="mt-1 text-muted">Vue d&apos;ensemble du service.</p>
 
+      <Link href={`${base}/demarrage`} prefetch={false} className="mt-5 flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-soft px-4 py-3 font-semibold text-brand hover:bg-accent-soft">
+        <span>Guide de démarrage</span>
+        <span className="text-sm font-medium">Carte, QR codes, paiements et service</span>
+      </Link>
+
       {restaurant && (
-        <ServiceControls
-          initial={{
-            ordersPaused: restaurant.ordersPaused,
-            openingHours: restaurant.openingHours,
-            closedReason: orderClosureMessage(orderingRefusal(restaurant), serviceRefusal(restaurant)),
-          }}
-        />
+        <div id="service" className="scroll-mt-32">
+          <ServiceControls
+            initial={{
+              ordersPaused: restaurant.ordersPaused,
+              openingHours: restaurant.openingHours,
+              closedReason: orderClosureMessage(orderingRefusal(restaurant), serviceRefusal(restaurant)),
+            }}
+          />
+        </div>
       )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -143,10 +150,12 @@ export default async function AdminHomePage({ params }: { params: Promise<{ slug
       <PartialPayments orders={partials} />
       <BillSharesPanel />
 
-      <TeamAccess
-        teamUrl={`${resolveBaseUrl(requestHeaders)}/r/${slug}/equipe`}
-        initialCreatedAt={teamAccess?.createdAt ?? null}
-      />
+      <div id="acces-equipe" className="scroll-mt-32">
+        <TeamAccess
+          teamUrl={`${resolveBaseUrl(requestHeaders)}/r/${slug}/equipe`}
+          initialCreatedAt={teamAccess?.createdAt ?? null}
+        />
+      </div>
 
       <section className="card-float-sm mt-8 rounded-3xl bg-surface p-5">
         <h2 className="font-bold">Exporter les commandes</h2>

@@ -50,7 +50,7 @@ export default function MenuImport({ onImported }: { onImported: () => Promise<v
   }
 
   return (
-    <section className="card-float mt-8 rounded-3xl bg-surface p-5">
+    <section id="import-menu" className="card-float mt-8 scroll-mt-32 rounded-3xl bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-bold">Importer un menu</h2>

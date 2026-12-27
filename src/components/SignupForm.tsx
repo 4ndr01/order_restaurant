@@ -35,7 +35,7 @@ export default function SignupForm() {
       // Rechargement complet : la mesure d'audience des pages publiques ne
       // suit pas le restaurateur dans son espace.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement voulu, voir ci-dessus
-      window.location.assign(`/r/${result.slug}/admin`);
+      window.location.assign(`/r/${result.slug}/admin/demarrage`);
     } catch (cause) {
       setError((cause as Error).message);
       setPending(false);
@@ -47,7 +47,7 @@ export default function SignupForm() {
       <h1 className="text-3xl font-extrabold tracking-tight">Créer mon restaurant</h1>
       <p className="mt-2 text-muted">
         {TRIAL_PERIOD_DAYS} jours d&apos;essai dès l&apos;inscription, sans carte bancaire.
-        Ensuite, {formatPublicPrice(ANNOUNCED_PLAN.priceCents)}. Votre menu est prêt en une minute.
+        Ensuite, {formatPublicPrice(ANNOUNCED_PLAN.priceCents)}. Un guide vous accompagne pour créer votre carte et préparer vos QR codes.
         Un email vous demande de confirmer votre adresse, sans bloquer l&apos;accès.
       </p>
 
