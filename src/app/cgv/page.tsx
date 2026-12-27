@@ -4,7 +4,7 @@ import LegalPage, { ContactEmail, Section } from "@/components/LegalPage";
 import { PAST_DUE_GRACE_DAYS } from "@/lib/access";
 import { BRAND_NAME } from "@/lib/brand";
 import { LEGAL, PUBLISHER_PENDING, knownLegal } from "@/lib/legal";
-import { ANNOUNCED_PLAN, TRIAL_PERIOD_DAYS, VAT_RATE, formatPriceHt, formatPriceTtc } from "@/lib/plans";
+import { ANNOUNCED_PLAN, PREMIUM_PLAN, formatPublicPrice, TRIAL_PERIOD_DAYS, VAT_RATE, formatPriceHt, formatPriceTtc } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
 const priceHt = formatPriceHt(ANNOUNCED_PLAN.priceCents);
@@ -104,6 +104,9 @@ export default function SalesTermsPage() {
         <p>
           L&apos;abonnement {ANNOUNCED_PLAN.label} coûte {priceHt}. La TVA au taux de {vatPercent}{" "}
           % s&apos;ajoute, soit {priceTtc} par mois.
+          La formule Premium coûte {formatPublicPrice(PREMIUM_PLAN.priceCents)}. Elle inclut
+          les fonctions Standard et les analyses de ventes. La connexion à Square
+          n&apos;est pas disponible à ce jour.
         </p>
         <p>
           Ce prix paie le logiciel. Il n&apos;est pas retenu sur les paiements des clients. Aucun

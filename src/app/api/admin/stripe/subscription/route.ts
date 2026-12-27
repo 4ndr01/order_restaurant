@@ -18,6 +18,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const tier = new URL(request.url).searchParams.get("plan") ?? "standard";
+  if (tier !== "standard" && tier !== "premium") {
+    return Response.json({ error: "Formule inconnue." }, { status: 400 });
+  }
   const { restaurantId, ownerId } = auth.session;
   const restaurant = await getRestaurantById(restaurantId);
   if (!restaurant) {
@@ -30,6 +34,7 @@ export async function POST(request: Request) {
       restaurant,
       await getOwnerEmail(restaurantId, ownerId),
       baseUrl,
+      tier,
     );
     return Response.json({ url });
   } catch (error) {

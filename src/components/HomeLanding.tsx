@@ -17,7 +17,7 @@ import {
   secondaryCta,
 } from "@/components/MarketingChrome";
 import { CITY_LANDINGS } from "@/lib/cities";
-import { ANNOUNCED_PLAN } from "@/lib/plans";
+import { ANNOUNCED_PLAN, PREMIUM_PLAN, formatPublicPrice } from "@/lib/plans";
 
 const PLAN_NAME = `Abonnement ${ANNOUNCED_PLAN.label}`;
 
@@ -104,7 +104,7 @@ const QUESTIONS = [
   },
   {
     q: "Quels frais faut-il prévoir ?",
-    a: `L'inscription est gratuite, sans carte bancaire. L'essai de ${TRIAL_DAYS} jours commence à ce moment-là, avec le service complet. Ensuite, l'abonnement ${ANNOUNCED_PLAN.label} coûte ${PRICE}. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne).`,
+    a: `L'inscription est gratuite, sans carte bancaire. L'essai de ${TRIAL_DAYS} jours commence à ce moment-là, avec la formule Standard. Ensuite, Standard coûte ${PRICE} et Premium ${formatPublicPrice(PREMIUM_PLAN.priceCents)}. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne).`,
   },
 ] as const;
 
@@ -115,7 +115,7 @@ export default function HomeLanding() {
         <section className="border-b border-line bg-background">
           <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-12 text-center sm:px-8 sm:pb-16 sm:pt-16">
             <p className="text-sm font-semibold leading-relaxed text-brand">
-              0 % de commission · {PRICE}
+              0 % de commission · dès {PRICE}
             </p>
             <h1 className="mx-auto mt-5 max-w-6xl text-balance text-[2.1rem] font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl lg:text-[3.65rem]">
               <span className="lg:block">Vos clients commandent depuis leur table.</span>
@@ -207,7 +207,7 @@ export default function HomeLanding() {
               Tout pour le service, du QR code à la cuisine
             </h2>
             <p className="mt-3 max-w-2xl text-lg text-muted">
-              Tout est inclus dans l&apos;abonnement, sans option payante.{" "}
+              Ces fonctions sont incluses dès la formule Standard.{" "}
               <Link href="/commande-a-table-qr-code" className="font-semibold text-brand hover:underline">
                 Le parcours de commande à table
               </Link>
@@ -276,13 +276,13 @@ export default function HomeLanding() {
         <section id="tarif" aria-labelledby="tarif-titre" className="scroll-mt-28">
           <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="tarif-titre" className={`${sectionTitle} text-center`}>
-              Un seul tarif
+              Standard ou Premium
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-lg text-muted">
-              {TRIAL_DAYS} jours d&apos;essai dès l&apos;inscription, puis {PRICE} si vous
+              {TRIAL_DAYS} jours d&apos;essai dès l&apos;inscription, puis à partir de {PRICE} si vous
               continuez.{" "}
               <Link href="/tarif" className="font-semibold text-brand hover:underline">
-                Détails du tarif
+                Comparer les offres
               </Link>
             </p>
             <div className="motion-reveal mx-auto mt-10 max-w-2xl rounded-[2rem] border border-line bg-surface p-7 sm:p-9">
@@ -305,6 +305,11 @@ export default function HomeLanding() {
                   </li>
                 ))}
               </ul>
+              <div className="mt-7 rounded-2xl bg-brand-soft p-5">
+                <p className="font-bold text-brand">Premium · {formatPublicPrice(PREMIUM_PLAN.priceCents)}</p>
+                <p className="mt-2 text-sm leading-relaxed">Tout Standard, avec les ventes par jour, le panier moyen, vos articles les plus vendus et les heures de pointe sur 7, 30 ou 90 jours.</p>
+                <p className="mt-2 text-sm text-muted">Caisse Square · Bientôt disponible</p>
+              </div>
               <Link href="/signup" className={`${primaryCta} mt-8 inline-flex w-full`}>
                 {TRIAL_CTA}
               </Link>

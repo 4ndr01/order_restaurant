@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { stripeCheckoutTrialEnd } from "./access";
 import {
   PAID_PLAN,
+  PREMIUM_PLAN,
   planForSubscriptionStatus,
   subscriptionKeepsPaidPlan,
   subscriptionMarksTrialUsed,
@@ -15,6 +16,7 @@ import {
   saveRestaurantSubscription,
 } from "./repo";
 import { getStripe, isStripeConfigured } from "./stripe";
+import { matchesPremium, premiumAvailable } from "./premium";
 import { currentStripeMode } from "./stripe-mode";
 import type { Restaurant } from "./types";
 
@@ -67,12 +69,12 @@ function idempotencyKey(base: string): string {
  * clic renvoie la même session Stripe, et Stripe refuse une clé réutilisée
  * avec des paramètres différents.
  */
-function integrationIdentifier(key: string): string {
+function integrationIdentifier(key: string, planId: string): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz";
   const digest = createHash("sha256").update(key).digest();
   let suffix = "";
   for (let i = 0; i < 8; i++) suffix += alphabet[digest[i]! % 26];
-  return `abonnement_standard_${suffix}`;
+  return `abonnement_${planId}_${suffix}`;
 }
 
 function idOf(value: string | { id: string } | null | undefined): string | null {
@@ -105,12 +107,13 @@ function pickSubscription(subscriptions: Stripe.Subscription[]): Stripe.Subscrip
 }
 
 /**
- * Le Price doit être celui du plan Standard, sur le compte plateforme.
+ * Le Price doit correspondre au plan choisi, sur le compte plateforme.
  * On ne crée rien dans le catalogue Stripe : le propriétaire colle l'identifiant
- * du Price (price_…) dans STRIPE_PRICE_ID. L'essai n'est pas porté par le Price.
+ * du Price (price_…) dans STRIPE_PRICE_ID ou STRIPE_PREMIUM_PRICE_ID. L'essai n'est pas porté par le Price.
  */
-async function assertConfiguredPrice(): Promise<string> {
-  const priceId = subscriptionPriceId();
+async function assertConfiguredPrice(premium: boolean): Promise<string> {
+  const plan = premium ? PREMIUM_PLAN : PAID_PLAN;
+  const priceId = premium ? process.env.STRIPE_PREMIUM_PRICE_ID?.trim() : subscriptionPriceId();
   if (!priceId) {
     throw new BillingRequestError("L'abonnement en ligne n'est pas encore ouvert.", 503);
   }
@@ -119,13 +122,14 @@ async function assertConfiguredPrice(): Promise<string> {
   const matches =
     price.active &&
     price.currency === "eur" &&
-    price.unit_amount === PAID_PLAN.priceCents &&
+    price.unit_amount === plan.priceCents &&
+    (!premium || (price.livemode === (currentStripeMode() === "live") && matchesPremium(price, priceId))) &&
     recurring?.interval === "month" &&
     (recurring.interval_count ?? 1) === 1;
   if (!matches) {
     console.error(
-      `STRIPE_PRICE_ID ${priceId} ne correspond pas au plan ${PAID_PLAN.id} ` +
-        `(${PAID_PLAN.priceCents} centimes EUR par mois). Reçu : ` +
+      `Le prix ${priceId} ne correspond pas au plan ${plan.id} ` +
+        `(${plan.priceCents} centimes EUR par mois). Reçu : ` +
         `${price.unit_amount ?? "aucun"} ${price.currency}, ` +
         `${recurring?.interval_count ?? 1} ${recurring?.interval ?? "paiement unique"}, actif=${price.active}.`,
     );
@@ -293,11 +297,16 @@ export async function openSubscriptionCheckout(
   restaurant: Restaurant,
   email: string | null,
   baseUrl: string,
+  tier: "standard" | "premium" = "standard",
 ): Promise<string> {
+  if (tier === "premium" && !premiumAvailable(restaurant.id)) {
+    throw new BillingRequestError("Premium est indisponible pour le moment.", 403);
+  }
+  const plan = tier === "premium" ? PREMIUM_PLAN : PAID_PLAN;
   if (restaurant.isDemo) {
     throw new BillingRequestError("Le restaurant de démonstration n'a pas d'abonnement.", 403);
   }
-  const priceId = await assertConfiguredPrice();
+  const priceId = await assertConfiguredPrice(tier === "premium");
   const customerId = await ensureCustomer(restaurant, email);
   const fresh = (await getRestaurantById(restaurant.id)) ?? restaurant;
 
@@ -322,6 +331,22 @@ export async function openSubscriptionCheckout(
     }
   }
 
+  let previousCheckout = "";
+  // Un changement de choix doit invalider le lien de paiement de l’autre formule.
+  if (premiumAvailable(restaurant.id)) {
+    const sessions = await getStripe().checkout.sessions.list({
+      customer: customerId, limit: 20,
+    });
+    for (const session of sessions.data) {
+      if (session.mode !== "subscription" || session.metadata?.purpose !== "platform_subscription" ||
+          session.metadata.restaurant_id !== restaurant.id) continue;
+      previousCheckout ||= session.id;
+      if (session.status !== "open") continue;
+      if ((session.metadata.plan ?? "standard") === tier && session.url) return session.url;
+      await getStripe().checkout.sessions.expire(session.id);
+    }
+  }
+
   // L'essai a déjà commencé à l'inscription. On ne redonne pas 14 jours :
   // Checkout reprend la date de fin restante, ou rien si elle est passée.
   const trialEnd = stripeCheckoutTrialEnd(
@@ -332,8 +357,8 @@ export async function openSubscriptionCheckout(
   const page = subscriptionPage(baseUrl, restaurant.slug);
   // Le préfixe change avec les paramètres : Stripe refuse une clé d'idempotence
   // réutilisée si le corps n'est plus le même (ici, l'ajout de la TVA).
-  const key = idempotencyKey(`billing-checkout-tva-${restaurant.id}`);
-  // TVA 20 % en sus du Price (2 900 centimes HT), pour ce nouvel abonnement
+  const key = idempotencyKey(`billing-v2-${restaurant.id}-${previousCheckout}`);
+  // TVA 20 % en sus du Price HT, pour ce nouvel abonnement
   // seulement. `default_tax_rates` est copié sur l'abonnement : chaque facture
   // suivante le reprend. Un `tax_rates` sur la ligne l'emporterait et
   // empêcherait ce défaut de s'appliquer. Les abonnements déjà ouverts
@@ -350,14 +375,14 @@ export async function openSubscriptionCheckout(
       // sinon le premier prélèvement échouerait faute de moyen de paiement.
       payment_method_collection: "always",
       line_items: [{ price: priceId, quantity: 1 }],
-      metadata: { restaurant_id: restaurant.id, purpose: "platform_subscription" },
+      metadata: { restaurant_id: restaurant.id, purpose: "platform_subscription", plan: tier },
       subscription_data: {
         metadata: { restaurant_id: restaurant.id },
-        description: `Abonnement ${PAID_PLAN.label} : ${restaurant.name}`,
+        description: `Abonnement ${plan.label} : ${restaurant.name}`,
         default_tax_rates: [taxRateId],
         ...(trialEnd ? { trial_end: trialEnd } : {}),
       },
-      integration_identifier: integrationIdentifier(key),
+      integration_identifier: integrationIdentifier(key, plan.id),
       success_url: `${page}?abonnement=ok&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${page}?abonnement=annule`,
     },
@@ -429,7 +454,13 @@ export async function applyPlatformSubscription(subscription: Stripe.Subscriptio
     console.error(`Abonnement ${subscription.id} sans restaurant correspondant, ignoré.`);
     return;
   }
-  const plan = planForSubscriptionStatus(subscription.status);
+  const fallback = planForSubscriptionStatus(subscription.status);
+  const items = subscription.items?.data ?? [];
+  const isPremium = fallback.id === PAID_PLAN.id &&
+    subscription.livemode === (currentStripeMode() === "live") &&
+    items.length === 1 && matchesPremium(items[0].price, process.env.STRIPE_PREMIUM_PRICE_ID?.trim() ?? "") &&
+    items[0].price.id !== subscriptionPriceId();
+  const plan = isPremium ? PREMIUM_PLAN : fallback;
   const saved = await saveRestaurantSubscription({
     restaurantId,
     customerId,

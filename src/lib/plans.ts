@@ -40,6 +40,12 @@ export const PAID_PLAN: Plan = {
   priceCents: 2900,
 };
 
+export const PREMIUM_PLAN: Plan = {
+  id: "premium",
+  label: "Premium",
+  priceCents: 4900,
+};
+
 /** Durée de l'essai gratuit ouvert à l'inscription, en jours. */
 export const TRIAL_PERIOD_DAYS = 14;
 

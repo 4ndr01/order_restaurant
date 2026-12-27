@@ -8,11 +8,13 @@ import {
 } from "@/lib/billing";
 import {
   ANNOUNCED_PLAN,
+  PREMIUM_PLAN,
   VAT_NOTE,
   formatPublicPrice,
   subscriptionKeepsPaidPlan,
   subscriptionStatusLabel,
 } from "@/lib/plans";
+import { premiumAvailable } from "@/lib/premium";
 import { getRestaurantById } from "@/lib/repo";
 import type { Restaurant } from "@/lib/types";
 
@@ -38,7 +40,7 @@ function trialSentence(access: AccessSnapshot): string | null {
 }
 
 function explanation(restaurant: Restaurant, billingOpen: boolean, access: AccessSnapshot): string {
-  const price = formatPublicPrice(ANNOUNCED_PLAN.priceCents);
+  const price = formatPublicPrice(restaurant.plan === PREMIUM_PLAN.id ? PREMIUM_PLAN.priceCents : ANNOUNCED_PLAN.priceCents);
   const status = restaurant.stripeSubscriptionStatus;
   const trialLeft = trialSentence(access);
   const kept = "Vos données, votre menu et vos réglages sont conservés.";
@@ -125,8 +127,9 @@ export default async function SubscriptionPage({
   const label = subscriptionStatusLabel(status);
   const subscribed = subscriptionKeepsPaidPlan(status);
   const access = accessForRestaurant(restaurant);
+  const current = restaurant.plan === PREMIUM_PLAN.id ? PREMIUM_PLAN : ANNOUNCED_PLAN;
   const priceLabel = subscribed
-    ? formatPublicPrice(ANNOUNCED_PLAN.priceCents)
+    ? formatPublicPrice(current.priceCents)
     : access.phase === "trial"
       ? joursLabel(access.trialDaysLeft)
       : access.phase === "demo"
@@ -135,7 +138,7 @@ export default async function SubscriptionPage({
           ? formatPublicPrice(ANNOUNCED_PLAN.priceCents)
           : formatPublicPrice(restaurant.priceCents);
   const formula = subscribed
-    ? ANNOUNCED_PLAN.label
+    ? current.label
     : access.phase === "trial"
       ? "Essai gratuit"
       : access.phase === "demo"
@@ -146,7 +149,7 @@ export default async function SubscriptionPage({
 
   const subscribeLabel = !billingOpen || subscribed || restaurant.isDemo
     ? null
-    : `S'abonner (${formatPublicPrice(ANNOUNCED_PLAN.priceCents)})`;
+    : `Choisir Standard (${formatPublicPrice(ANNOUNCED_PLAN.priceCents)})`;
   const manageLabel = restaurant.stripeCustomerId
     ? status === "past_due" || status === "unpaid"
       ? "Mettre à jour ma carte"
@@ -192,7 +195,7 @@ export default async function SubscriptionPage({
           </div>
           <span className="max-w-xs rounded-2xl bg-brand-soft px-4 py-2 text-right text-base font-extrabold leading-snug text-brand">
             {priceLabel}
-            {priceLabel === formatPublicPrice(ANNOUNCED_PLAN.priceCents) ? (
+            {priceLabel === formatPublicPrice(current.priceCents) ? (
               <span className="mt-1 block text-xs font-semibold">{VAT_NOTE}</span>
             ) : null}
           </span>
@@ -213,7 +216,19 @@ export default async function SubscriptionPage({
           ))}
         </ul>
 
-        <SubscriptionActions subscribeLabel={subscribeLabel} manageLabel={manageLabel} />
+        <div className="mt-6 rounded-2xl border border-current/10 p-4">
+          <h2 className="font-bold">Premium · {formatPublicPrice(PREMIUM_PLAN.priceCents)}</h2>
+          <p className="mt-2 text-sm text-muted">
+            Standard avec analyse des ventes, panier moyen, articles populaires et heures de pointe. Connexion à la caisse Square · Bientôt disponible.
+          </p>
+        </div>
+        <SubscriptionActions
+          subscribeLabel={subscribeLabel}
+          premiumLabel={premiumAvailable(restaurant.id)
+            ? `Choisir Premium · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`
+            : null}
+          manageLabel={manageLabel}
+        />
       </section>
 
       <p className="mt-6 text-sm text-muted">
