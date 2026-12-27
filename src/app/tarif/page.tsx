@@ -20,7 +20,7 @@ import {
 } from "@/components/MarketingChrome";
 import { publicSiteUrl } from "@/lib/base-url";
 import { BRAND_NAME } from "@/lib/brand";
-import { formatPublicPrice, PREMIUM_PLAN, subscriptionOfferLd } from "@/lib/plans";
+import { ANNOUNCED_PLAN, PREMIUM_PLAN, subscriptionOfferLd } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
 const title = "Prix logiciel commande à table sans commission | We Good Kim";
@@ -44,6 +44,28 @@ const INCLUDED = [
   "Export des commandes en CSV, sur un an au plus, pour Excel",
   "Paiement en ligne Stripe, facultatif, sans commission ajoutée au ticket",
   "Carte, factures et résiliation dans le portail client Stripe",
+] as const;
+
+const OFFERS = [
+  {
+    plan: ANNOUNCED_PLAN,
+    description: `${TRIAL_DAYS} jours d'essai dès l'inscription, sans carte`,
+    features: INCLUDED,
+  },
+  {
+    plan: PREMIUM_PLAN,
+    description: "Choisissez Premium dans votre espace Abonnement lors de la souscription.",
+    features: [
+      "Toutes les fonctionnalités de Standard",
+      "Comparaison des ventes sur 7, 30 ou 90 jours avec la période précédente",
+      "Graphique des ventes et détail jour par jour",
+      "Nombre de commandes et panier moyen hors pourboires",
+      "Classement des 5 articles les plus vendus, avec quantités et montants",
+      "Heures de pointe et nombre de commandes par créneau",
+      "Répartition des ventes entre paiement en ligne et règlement en salle",
+      "Suivi des pourboires",
+    ],
+  },
 ] as const;
 
 const FAQ: FaqItem[] = [
@@ -112,34 +134,37 @@ export default function PricingPage() {
               </Link>
             </div>
 
-            <div className="card-float mt-12 rounded-[2rem] border-t-4 border-accent bg-surface p-7 sm:p-9">
-              <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">
-                {`Abonnement ${PLAN_LABEL}`}
-              </p>
-              <PriceHeadline />
-              <p className="mt-2 text-muted">
-                {`${TRIAL_DAYS} jours d'essai dès l'inscription, sans carte`}
-              </p>
-              <ul className="mt-8 space-y-3">
-                {INCLUDED.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                      ✓
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {OFFERS.map(({ plan, description, features }) => (
+              <section
+                key={plan.id}
+                id={plan.id}
+                aria-labelledby={`offer-${plan.id}`}
+                className="card-float mt-12 scroll-mt-28 rounded-[2rem] border-t-4 border-accent bg-surface p-7 sm:p-9"
+              >
+                <h2 id={`offer-${plan.id}`} className="text-sm font-bold uppercase tracking-[0.14em] text-brand">
+                  {`Abonnement ${plan.label}`}
+                </h2>
+                <PriceHeadline priceCents={plan.priceCents} />
+                <p className="mt-2 text-muted">{description}</p>
+                <ul className="mt-8 space-y-3">
+                  {features.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
+                      <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                        ✓
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                {plan.id === PREMIUM_PLAN.id && (
+                  <p className="mt-6 border-t border-line pt-4 text-sm text-muted">
+                    Connexion à la caisse Square · Bientôt disponible
+                  </p>
+                )}
+              </section>
+            ))}
 
             <div className="mt-14 space-y-12">
-              <ArticleSection
-                id="premium"
-                title={`Premium · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`}
-                paragraphs={[
-                  "Premium inclut la formule Standard avec une comparaison des ventes sur 7, 30 ou 90 jours, le classement des articles, le panier moyen et les heures de pointe. Choisissez votre formule dans Abonnement lors de la souscription. Connexion à la caisse Square · Bientôt disponible.",
-                ]}
-              />
               <ArticleSection
                 id="essai"
                 title="Ce que couvrent les jours d'essai"
