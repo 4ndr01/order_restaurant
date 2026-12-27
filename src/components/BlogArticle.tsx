@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import Analytics from "@/components/Analytics";
 import JsonLd from "@/components/JsonLd";
@@ -12,6 +13,7 @@ import {
 import { publicSiteUrl } from "@/lib/base-url";
 import { BLOG_POSTS, type BlogPost } from "@/lib/blog";
 import { BRAND_NAME } from "@/lib/brand";
+import { blogImages } from "@/lib/blog/images";
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -27,6 +29,8 @@ export default function BlogArticle({ post }: { post: BlogPost }) {
   const url = new URL(post.href, origin).href;
   const others = BLOG_POSTS.filter((item) => item.slug !== post.slug);
   const organizationId = `${origin}/#organization`;
+  const images = blogImages(post.slug);
+  const cover = images[0];
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -45,6 +49,12 @@ export default function BlogArticle({ post }: { post: BlogPost }) {
         inLanguage: "fr-FR",
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
+        image: images.map((image) => ({
+          "@type": "ImageObject",
+          url: new URL(image.url, origin).href,
+          width: image.width,
+          height: image.height,
+        })),
         mainEntityOfPage: url,
         author: { "@id": organizationId },
         publisher: { "@id": organizationId },
@@ -65,7 +75,16 @@ export default function BlogArticle({ post }: { post: BlogPost }) {
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">{post.title}</h1>
             <p className="mt-4 text-sm text-muted">
               Publié le {formatDate(post.publishedAt)} par {BRAND_NAME}
+              {post.updatedAt !== post.publishedAt && ` · Mis à jour le ${formatDate(post.updatedAt)}`}
             </p>
+            <Image
+              src={cover.url}
+              alt={cover.alt}
+              width={cover.width}
+              height={cover.height}
+              unoptimized
+              className="mt-6 h-auto w-full rounded-2xl"
+            />
             <p className="mt-5 text-lg leading-relaxed text-muted">{post.intro}</p>
             <div className="mt-8">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>

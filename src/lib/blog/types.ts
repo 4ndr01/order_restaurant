@@ -27,12 +27,14 @@ export type BlogPost = {
 };
 
 export const BLOG_PUBLISHED_AT = "2026-11-30T00:00:00.000Z";
+// Ajout des couvertures et du balisage Article de tous les guides.
+export const BLOG_IMAGES_UPDATED_AT = "2026-12-27T00:00:00.000Z";
 
 export function definePost(data: Omit<BlogPost, "href" | "publishedAt" | "updatedAt">): BlogPost {
   return {
     ...data,
     publishedAt: BLOG_PUBLISHED_AT,
-    updatedAt: BLOG_PUBLISHED_AT,
+    updatedAt: BLOG_IMAGES_UPDATED_AT,
     href: `/blog/${data.slug}`,
   };
 }

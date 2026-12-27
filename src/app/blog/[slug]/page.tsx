@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BlogArticle from "@/components/BlogArticle";
 import { BLOG_POSTS, blogPostBySlug } from "@/lib/blog";
+import { blogImages } from "@/lib/blog/images";
 import { articlePageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -26,6 +27,7 @@ export async function generateMetadata({
     path: post.href,
     publishedAt: post.publishedAt,
     updatedAt: post.updatedAt,
+    image: blogImages(post.slug)[0],
   });
 }
 
