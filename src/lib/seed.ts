@@ -1,6 +1,7 @@
 import "server-only";
+import type postgres from "postgres";
 import type { Allergen } from "./allergens";
-import { createId, sql } from "./db";
+import { createId } from "./db";
 import { normalizeOptionGroups } from "./menu-options";
 
 type SeedCategory = { key: string; name: string };
@@ -86,13 +87,13 @@ const TABLE_COUNT = 6;
  * Peuple un nouveau restaurant avec un menu d'exemple modifiable, pour que le
  * compte créé à l'inscription ne soit pas vide.
  */
-export async function seedRestaurant(restaurantId: string): Promise<void> {
+export async function seedRestaurant(restaurantId: string, tx: postgres.TransactionSql): Promise<void> {
   const categoryIds = new Map<string, string>();
 
   for (const [index, category] of CATEGORIES.entries()) {
     const id = createId();
     categoryIds.set(category.key, id);
-    await sql`
+    await tx`
       INSERT INTO categories (id, restaurant_id, name, position)
       VALUES (${id}, ${restaurantId}, ${category.name}, ${index + 1})
     `;
@@ -109,20 +110,20 @@ export async function seedRestaurant(restaurantId: string): Promise<void> {
         choices: group.choices.map(([name, price]) => ({ name, price })),
       })),
     );
-    await sql`
+    await tx`
       INSERT INTO menu_items (
         id, restaurant_id, category_id, name, description, price, available, allergens,
         option_groups
       ) VALUES (
         ${createId()}, ${restaurantId}, ${categoryId}, ${item.name},
-        ${item.description}, ${item.price}, true, ${sql.array(item.allergens)}::text[],
-        ${sql.json(optionGroups)}
+        ${item.description}, ${item.price}, true, ${tx.array(item.allergens)}::text[],
+        ${tx.json(optionGroups)}
       )
     `;
   }
 
   for (let number = 1; number <= TABLE_COUNT; number += 1) {
-    await sql`
+    await tx`
       INSERT INTO restaurant_tables (id, restaurant_id, name)
       VALUES (${createId()}, ${restaurantId}, ${`Table ${number}`})
     `;

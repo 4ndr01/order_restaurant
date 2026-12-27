@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatPrice, formatTime } from "@/lib/format";
-import type { Order } from "@/lib/types";
+import type { KitchenOrder } from "@/lib/kitchen-order";
 
 /**
  * Tickets cuisine, imprimés depuis la page elle-même : pendant l'impression,
@@ -15,7 +15,7 @@ export default function KitchenTickets({
   orders,
   onDone,
 }: {
-  orders: Order[];
+  orders: KitchenOrder[];
   onDone: () => void;
 }) {
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function KitchenTickets({
                 </p>
                 {line.options?.map((option, optionIndex) => (
                   <p key={optionIndex} className="kitchen-ticket-option">
-                    {option.price > 0 ? "+ " : "· "}
+                    {(option.price ?? 0) > 0 ? "+ " : "· "}
                     {option.choice}
                   </p>
                 ))}
@@ -80,12 +80,16 @@ export default function KitchenTickets({
               <p className="kitchen-ticket-note">{order.note}</p>
             </>
           )}
-          <hr />
-          <p className="kitchen-ticket-payment">
-            {order.paymentStatus === "paye" ? "PAYÉ EN LIGNE" : "À ENCAISSER"} ·{" "}
-            {formatPrice(order.total)}
-            {order.tip > 0 ? ` · pourboire ${formatPrice(order.tip)}` : ""}
-          </p>
+          {order.payment && (
+            <>
+              <hr />
+              <p className="kitchen-ticket-payment">
+                {order.payment.status === "paye" ? "PAYÉ EN LIGNE" : "À ENCAISSER"} ·{" "}
+                {formatPrice(order.payment.total)}
+                {order.payment.tip > 0 ? ` · pourboire ${formatPrice(order.payment.tip)}` : ""}
+              </p>
+            </>
+          )}
         </section>
       ))}
     </div>,

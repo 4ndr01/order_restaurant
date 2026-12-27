@@ -17,8 +17,8 @@ import {
   kitchenWakeDelayMs,
   type ServiceClock,
 } from "@/lib/live-poll";
-import { optionsLabel } from "@/lib/menu-options";
-import { STATUS_LABELS, type Order, type OrderStatus } from "@/lib/types";
+import type { KitchenOrder } from "@/lib/kitchen-order";
+import { STATUS_LABELS, type OrderStatus } from "@/lib/types";
 
 const NEXT_STATUS: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
   recue: { status: "en_preparation", label: "Démarrer la préparation" },
@@ -92,18 +92,15 @@ function playChime(context: AudioContext) {
 export default function KitchenBoard({
   initialOrders,
   serviceControls,
-  canRefund = true,
   initialService,
 }: {
-  initialOrders: Order[];
-  /** Faux pour l'équipe : annuler une commande payée rembourse le client. */
-  canRefund?: boolean;
+  initialOrders: KitchenOrder[];
   /** Interrupteur des commandes, à portée de main pendant le service. */
   serviceControls?: ReactNode;
   /** Horaires et pause au chargement : hors service, on n'interroge plus la base. */
   initialService: ServiceClock;
 }) {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Commandes arrivées depuis l'ouverture de l'écran : surlignées quelques
@@ -116,9 +113,9 @@ export default function KitchenBoard({
   const [soundOn, setSoundOn] = useState(false);
   // Impression des tickets, facultative. Un ticket en cours d'impression n'est
   // jamais relancé : les commandes arrivées entre-temps attendent le suivant.
-  const [printing, setPrinting] = useState<Order[]>([]);
-  const printingRef = useRef<Order[]>([]);
-  const pendingPrint = useRef<Order[]>([]);
+  const [printing, setPrinting] = useState<KitchenOrder[]>([]);
+  const printingRef = useRef<KitchenOrder[]>([]);
+  const pendingPrint = useRef<KitchenOrder[]>([]);
   const autoPrint = useSyncExternalStore(subscribeAutoPrint, readAutoPrint, () => false);
   const [service, setService] = useState<ServiceClock>(initialService);
   // Le premier affichage a déjà les commandes. Les changements suivants
@@ -129,7 +126,7 @@ export default function KitchenBoard({
     autoPrintRef.current = autoPrint;
   }, [autoPrint]);
 
-  const requestPrint = useCallback((list: Order[]) => {
+  const requestPrint = useCallback((list: KitchenOrder[]) => {
     if (list.length === 0) return;
     if (printingRef.current.length > 0) {
       pendingPrint.current = [...pendingPrint.current, ...list];
@@ -172,7 +169,7 @@ export default function KitchenBoard({
 
   const refresh = useCallback(async () => {
     try {
-      const data = await api<{ orders: Order[] }>("/api/admin/orders");
+      const data = await api<{ orders: KitchenOrder[] }>("/api/admin/orders?scope=kitchen");
       const arrived = data.orders
         .map((order) => order.id)
         .filter((id) => !knownIds.current.has(id));
@@ -267,9 +264,9 @@ export default function KitchenBoard({
     const target = orders.find((order) => order.id === orderId);
     if (
       status === "annulee" &&
-      target?.paymentStatus === "paye" &&
+      target?.payment?.status === "paye" &&
       !window.confirm(
-        `Annuler la commande n° ${target.reference} et rembourser ${formatPrice(target.total + target.tip)} au client ?`,
+        `Annuler la commande n° ${target.reference} et rembourser ${formatPrice(target.payment.total + target.payment.tip)} au client ?`,
       )
     ) {
       return;
@@ -347,7 +344,7 @@ export default function KitchenBoard({
               showArchive ? "bg-brand text-white" : "text-muted"
             }`}
           >
-            Terminées
+            Terminées (7 jours)
           </button>
         </div>
       </div>
@@ -395,13 +392,15 @@ export default function KitchenBoard({
                         {line.name}
                         {line.options && line.options.length > 0 && (
                           <span className="block text-sm font-semibold text-amber-800">
-                            {optionsLabel(line.options)}
+                            {line.options.map((option) => option.choice).join(", ")}
                           </span>
                         )}
                       </span>
-                      <span className="text-sm text-muted">
-                        {formatPrice(line.unitPrice * line.quantity)}
-                      </span>
+                      {line.unitPrice !== null && (
+                        <span className="text-sm text-muted">
+                          {formatPrice(line.unitPrice * line.quantity)}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -413,24 +412,26 @@ export default function KitchenBoard({
                 )}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 font-bold">
-                    {formatPrice(order.total)}
-                    {order.tip > 0 && (
-                      <span className="text-sm font-medium text-muted">
-                        + {formatPrice(order.tip)} de pourboire
-                      </span>
-                    )}
-                    {order.paymentStatus === "paye" && (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                        Payée
-                      </span>
-                    )}
-                    {order.paymentStatus === "rembourse" && (
-                      <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-600">
-                        Remboursée
-                      </span>
-                    )}
-                  </span>
+                  {order.payment && (
+                    <span className="flex items-center gap-2 font-bold">
+                      {formatPrice(order.payment.total)}
+                      {order.payment.tip > 0 && (
+                        <span className="text-sm font-medium text-muted">
+                          + {formatPrice(order.payment.tip)} de pourboire
+                        </span>
+                      )}
+                      {order.payment.status === "paye" && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                          Payée
+                        </span>
+                      )}
+                      {order.payment.status === "rembourse" && (
+                        <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-600">
+                          Remboursée
+                        </span>
+                      )}
+                    </span>
+                  )}
                   <div className="flex flex-1 flex-wrap justify-end gap-2">
                     <button
                       type="button"
@@ -440,7 +441,7 @@ export default function KitchenBoard({
                       Imprimer
                     </button>
                     {OPEN_STATUSES.includes(order.status) &&
-                      (canRefund || order.paymentStatus !== "paye") && (
+                      order.canCancel && (
                       <button
                         type="button"
                         onClick={() => changeStatus(order.id, "annulee")}

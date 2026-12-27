@@ -1060,6 +1060,26 @@ export async function listOrders(
   return rows.map(mapOrder);
 }
 
+/** La cuisine garde toutes les commandes actives et les sept derniers jours
+ * terminés, sans renvoyer tout l'historique à chaque rafraîchissement.
+ * L'export et les statistiques gardent leur propre requête. */
+export async function listKitchenOrders(
+  restaurantId: string,
+  status: OrderStatus | null = null,
+): Promise<Order[]> {
+  await ensureSchema();
+  const rows = await sql<OrderRow[]>`
+    SELECT * FROM orders
+    WHERE restaurant_id = ${restaurantId}
+      AND payment_status NOT IN ('en_attente', 'expire')
+      AND (${status}::text IS NULL OR status = ${status})
+      AND (status IN ('recue', 'en_preparation', 'prete')
+           OR updated_at >= now() - interval '7 days')
+    ORDER BY created_at DESC
+  `;
+  return rows.map(mapOrder);
+}
+
 export async function updateOrderStatus(
   restaurantId: string,
   orderId: string,

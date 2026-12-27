@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
     "lint": "eslint",
-    "seed:demo": "node --experimental-strip-types scripts/seed-demo.mjs"
+    "seed:demo": "node --experimental-strip-types scripts/seed-demo.mjs",
+    "test": "node --import ./scripts/test-register.mjs --test --test-concurrency=1 src/lib/*.test.ts src/components/*.test.tsx"
   },
   "dependencies": {
     "jose": "^6.2.12",

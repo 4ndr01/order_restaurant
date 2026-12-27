@@ -98,6 +98,7 @@ export default function SignupForm() {
             required
             type="password"
             minLength={8}
+            maxLength={256}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="8 caractères minimum"
