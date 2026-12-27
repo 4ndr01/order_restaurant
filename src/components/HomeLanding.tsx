@@ -189,7 +189,7 @@ export default function HomeLanding() {
             </p>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, index) => (
-                <li key={step.title} className="relative rounded-2xl border border-line bg-background p-6">
+                <li key={step.title} className="motion-reveal relative rounded-2xl border border-line bg-background p-6">
                   <span className="text-4xl font-semibold leading-none text-brand">
                     {index + 1}
                   </span>
@@ -214,7 +214,7 @@ export default function HomeLanding() {
             </p>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((feature) => (
-                <li key={feature.title} className="rounded-2xl border border-line bg-surface p-5">
+                <li key={feature.title} className="motion-reveal rounded-2xl border border-line bg-surface p-5">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-brand">
                     <FeatureIcon name={feature.icon} />
                   </span>
@@ -263,7 +263,7 @@ export default function HomeLanding() {
             </p>
             <ul className="mt-10 grid gap-4 md:grid-cols-3">
               {MONEY.map((item) => (
-                <li key={item.title} className="rounded-3xl bg-white/10 p-6">
+                <li key={item.title} className="motion-reveal rounded-3xl bg-white/10 p-6">
                   <p className="text-4xl font-extrabold tracking-tight text-accent">{item.figure}</p>
                   <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-white/80">{item.text}</p>
@@ -285,7 +285,7 @@ export default function HomeLanding() {
                 Détails du tarif
               </Link>
             </p>
-            <div className="mx-auto mt-10 max-w-2xl rounded-[2rem] border border-line bg-surface p-7 sm:p-9">
+            <div className="motion-reveal mx-auto mt-10 max-w-2xl rounded-[2rem] border border-line bg-surface p-7 sm:p-9">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">{PLAN_NAME}</p>
@@ -367,7 +367,7 @@ export default function HomeLanding() {
                 <li key={page.href}>
                   <Link
                     href={page.href}
-                    className="flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-6 transition hover:border-brand/40"
+                    className="motion-reveal motion-control flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-6 transition hover:border-brand/40"
                   >
                     <span>
                       <span className="block text-lg font-bold">{page.label}</span>
@@ -401,7 +401,7 @@ export default function HomeLanding() {
                 <li key={page.href}>
                   <Link
                     href={page.href}
-                    className="flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-background p-6 transition hover:border-brand/40"
+                    className="motion-reveal motion-control flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-background p-6 transition hover:border-brand/40"
                   >
                     <span>
                       <span className="block text-lg font-bold">{page.label}</span>

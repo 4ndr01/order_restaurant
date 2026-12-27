@@ -98,7 +98,7 @@ export default function RestaurantOnboarding({
           <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">{Math.round(count / ONBOARDING_STEPS.length * 100)} %</span>
         </div>
         <div role="progressbar" aria-label="Étapes d’installation terminées" aria-valuemin={0} aria-valuemax={ONBOARDING_STEPS.length} aria-valuenow={count} className="mt-4 h-3 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${count / ONBOARDING_STEPS.length * 100}%` }} />
+          <div className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${count / ONBOARDING_STEPS.length * 100}%` }} />
         </div>
         <p className="mt-4 text-sm leading-relaxed text-white/90">{next ? `Prochaine étape : ${steps.find((step) => step.id === next)?.title}.` : "Vous pouvez retrouver ce guide à tout moment. Il ne modifie pas l’ouverture de votre service."}</p>
         {next && <a href={`#etape-${next}`} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{count === 0 ? "Commencer" : "Reprendre mon installation"}</a>}
@@ -115,7 +115,7 @@ export default function RestaurantOnboarding({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-extrabold tracking-tight sm:text-xl">{step.title}</h2>
-                    {done && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">Vérifié</span>}
+                    {done && <span className="motion-feedback rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">Vérifié</span>}
                     {current && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-strong">À faire ensuite</span>}
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">{step.description}</p>

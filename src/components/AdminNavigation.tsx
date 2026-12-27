@@ -26,7 +26,7 @@ export default function AdminNavigation({ links, vertical = false, className = "
             href={link.href}
             prefetch={false}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${active ? "bg-brand-soft text-brand font-semibold" : "text-muted hover:bg-background hover:text-foreground"}`}
+            className={`motion-control flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${active ? "bg-brand-soft text-brand font-semibold" : "text-muted hover:bg-background hover:text-foreground"}`}
           >
             {vertical && <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0"><path d={icons[link.label] ?? icons.Menu} /></svg>}
             {link.label}

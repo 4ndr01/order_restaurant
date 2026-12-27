@@ -365,9 +365,9 @@ export default function OrderBoard({
                             <button
                               type="button"
                               onClick={() => requestAdd(item)}
-                              className="card-float-sm min-h-11 shrink-0 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-strong"
+                              className="motion-control card-float-sm min-h-11 shrink-0 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-strong"
                             >
-                              {hasOptions && quantity > 0 ? fill(copy.addCount, { count: quantity }) : copy.add}
+                              <span key={quantity} className={`inline-block ${quantity > 0 ? "motion-feedback" : ""}`}>{hasOptions && quantity > 0 ? fill(copy.addCount, { count: quantity }) : copy.add}</span>
                             </button>
                           ) : (
                             <QuantityStepper
@@ -404,7 +404,7 @@ export default function OrderBoard({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="card-float mx-auto flex min-h-14 w-full max-w-2xl items-center justify-between rounded-full bg-brand px-6 text-white transition hover:bg-brand-strong"
+            className="motion-control card-float mx-auto flex min-h-14 w-full max-w-2xl items-center justify-between rounded-full bg-brand px-6 text-white transition hover:bg-brand-strong"
           >
             <span className="font-medium">
               {copy.seeOrder} ·{" "}

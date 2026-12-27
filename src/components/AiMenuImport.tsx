@@ -13,8 +13,8 @@ import {
 export type AiImportAvailability = { allowed: boolean; reason?: string };
 type CsvPreview = { ok: boolean; summary: { ready: number; errors: number }; createdItems?: number };
 const field = "mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
-const primary = "inline-flex min-h-12 items-center justify-center rounded-full bg-foreground px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50";
-const secondary = "inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-foreground hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
+const primary = "motion-control inline-flex min-h-12 items-center justify-center rounded-full bg-foreground px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50";
+const secondary = "motion-control inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-foreground hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
 
 export default function AiMenuImport({ availability, onImported }: { availability: AiImportAvailability; onImported: () => Promise<void> }) {
   const [file, setFile] = useState<File | null>(null);
@@ -175,7 +175,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
             {["Déposer le menu", "Vérifier le brouillon", "Confirmer l’import"].map((label, index) => {
               const step = index + 1;
               return <li key={label} aria-current={stage === step ? "step" : undefined} className={`flex min-w-0 items-center gap-2 text-sm ${stage >= step ? "font-semibold text-foreground" : "text-muted"}`}>
-                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${stage === step ? "border-foreground bg-foreground text-white" : stage > step ? "border-brand-soft bg-brand-soft text-brand" : "border-line bg-surface text-muted"}`}>{stage > step ? <span aria-label="Terminé">✓</span> : step}</span>
+                <span key={stage === step ? "current" : stage > step ? "done" : "pending"} className={`${stage >= step ? "motion-feedback" : ""} flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${stage === step ? "border-foreground bg-foreground text-white" : stage > step ? "border-brand-soft bg-brand-soft text-brand" : "border-line bg-surface text-muted"}`}>{stage > step ? <span aria-label="Terminé">✓</span> : step}</span>
                 {label}
               </li>;
             })}
@@ -183,7 +183,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
 
           {stage === 1 && (
             <fieldset disabled={busy !== null} className="mt-5 space-y-4">
-              <label className="block cursor-pointer rounded-2xl border border-dashed border-line bg-background p-6 text-center hover:border-brand focus-within:outline focus-within:outline-2 focus-within:outline-brand sm:p-8">
+              <label className="motion-control block cursor-pointer rounded-2xl border border-dashed border-line bg-background p-6 text-center hover:border-brand focus-within:outline focus-within:outline-2 focus-within:outline-brand sm:p-8">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3 size-8 text-brand"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
                 <span className="block font-semibold text-foreground break-words">{file?.name ?? "Choisir une photo ou un PDF"}</span>
                 <span className="mt-1 block text-sm text-muted">JPG, PNG, WebP ou PDF · {MENU_AI_MAX_PAGES} pages maximum · 8 Mo</span>
@@ -194,7 +194,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                 <span>J’autorise l’envoi de ce fichier de carte à Mistral AI pour l’analyse. Il ne contient pas de données de clients, de pièces d’identité ni de documents confidentiels.</span>
               </label>
               <button type="button" className={`${primary} w-full sm:w-auto`} disabled={!file || file.size > MENU_AI_MAX_FILE_BYTES || !consent || busy !== null} onClick={() => void analyze()}>{busy === "extract" ? "Analyse en cours…" : "Analyser ma carte"}</button>
-              {busy === "extract" && <p role="status" className="text-sm text-muted">Mistral analyse le document. Cela peut prendre quelques secondes.</p>}
+              {busy === "extract" && <p role="status" className="flex items-center gap-2 text-sm text-muted"><span aria-hidden="true" className="motion-busy size-2 shrink-0 rounded-full bg-brand" />Mistral analyse le document. Cela peut prendre quelques secondes.</p>}
             </fieldset>
           )}
 
@@ -218,7 +218,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                 <p className="mt-3 text-xs leading-relaxed text-muted">Le fichier original n’est pas enregistré dans votre carte. Comparez les plats et prix à l’original.</p>
               </aside>
 
-              <div className="min-w-0 rounded-2xl border border-line p-4">
+              <div className="motion-enter min-w-0 rounded-2xl border border-line p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight">Vérifiez votre brouillon</h3>
@@ -256,7 +256,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
                           </button>
                         </div>
                         {expanded && (
-                          <div id={`ai-row-${item.id}`} className="mt-3 grid gap-3 rounded-xl bg-background p-3 sm:grid-cols-2 sm:p-4">
+                          <div id={`ai-row-${item.id}`} className="motion-enter mt-3 grid gap-3 rounded-xl bg-background p-3 sm:grid-cols-2 sm:p-4">
                             <label className="text-sm font-semibold">Catégorie<input className={field} maxLength={40} value={item.category} onChange={(event) => update(item.id, { category: event.target.value })} /></label>
                             <label className="text-sm font-semibold">Nom du plat<input className={field} maxLength={80} value={item.name} onChange={(event) => update(item.id, { name: event.target.value })} /></label>
                             <label className="text-sm font-semibold sm:col-span-2">Description<textarea className={field} rows={2} maxLength={200} value={item.description} onChange={(event) => update(item.id, { description: event.target.value })} /></label>
@@ -283,8 +283,8 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
           )}
 
           {stage === 3 && (
-            <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-line p-5 sm:p-7">
-              <div className="flex size-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand" aria-hidden="true">✓</div>
+            <div className="motion-enter mx-auto mt-6 max-w-2xl rounded-2xl border border-line p-5 sm:p-7">
+              <div className="motion-feedback flex size-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand" aria-hidden="true">✓</div>
               <h3 className="mt-3 text-xl font-semibold tracking-tight">{selectedCount} plat(s) prêt(s) à importer.</h3>
               <p className="mt-2 text-sm text-muted">Les plats sélectionnés seront ajoutés à votre carte existante. Les anciens plats sont conservés.</p>
               <ul className="mt-4 max-h-60 divide-y divide-line overflow-y-auto rounded-xl border border-line">
@@ -298,7 +298,7 @@ export default function AiMenuImport({ availability, onImported }: { availabilit
             </div>
           )}
           {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
-          {success && <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand" role="status">{success}</p>}
+          {success && <p className="motion-enter mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm font-semibold text-brand" role="status">{success}</p>}
         </>
       )}
     </section>
