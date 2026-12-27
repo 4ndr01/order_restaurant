@@ -19,8 +19,6 @@ import {
 import { CITY_LANDINGS } from "@/lib/cities";
 import { ANNOUNCED_PLAN, PREMIUM_PLAN, formatPublicPrice } from "@/lib/plans";
 
-const PLAN_NAME = `Abonnement ${ANNOUNCED_PLAN.label}`;
-
 const sectionTitle = "text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
 const REASSURANCE = ["Sans carte bancaire", "Sans application à installer", "Sans engagement"] as const;
@@ -87,6 +85,26 @@ const INCLUDED = [
   "Accès équipe",
   "Suivi de commande pour le client",
   "Export des commandes (Excel)",
+] as const;
+
+const OFFERS = [
+  { plan: ANNOUNCED_PLAN, features: INCLUDED, action: TRIAL_CTA },
+  {
+    plan: PREMIUM_PLAN,
+    features: [
+      "Tout l’abonnement Standard",
+      "Ventes par jour",
+      "Périodes de 7, 30 ou 90 jours",
+      "Panier moyen",
+      "Nombre de commandes",
+      "Top 5 des articles vendus",
+      "Heures de pointe",
+      "Suivi des pourboires",
+      "Ventes en ligne et en salle",
+      "Évolution par rapport à la période précédente",
+    ],
+    action: "Créer mon restaurant",
+  },
 ] as const;
 
 const QUESTIONS = [
@@ -285,45 +303,51 @@ export default function HomeLanding() {
                 Comparer les offres
               </Link>
             </p>
-            <div className="motion-reveal mx-auto mt-10 max-w-2xl rounded-[2rem] border border-line bg-surface p-7 sm:p-9">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">{PLAN_NAME}</p>
-                  <PriceHeadline />
-                </div>
-                <p className="rounded-full bg-accent-soft px-3.5 py-1.5 text-sm font-bold text-accent-strong">
-                  0 % de commission
-                </p>
-              </div>
-              <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {INCLUDED.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                      ✓
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-7 rounded-2xl bg-brand-soft p-5">
-                <p className="font-bold text-brand">Premium · {formatPublicPrice(PREMIUM_PLAN.priceCents)}</p>
-                <p className="mt-2 text-sm leading-relaxed">Tout Standard, avec les ventes par jour, le panier moyen, vos articles les plus vendus et les heures de pointe sur 7, 30 ou 90 jours.</p>
-                <p className="mt-2 text-sm text-muted">Caisse Square · Bientôt disponible</p>
-              </div>
-              <Link href="/signup" className={`${primaryCta} mt-8 inline-flex w-full`}>
-                {TRIAL_CTA}
-              </Link>
-              <p className="mt-4 text-center text-sm leading-relaxed">
-                <Link href={DEMO_HREF} className="font-semibold text-brand hover:underline">
-                  {DEMO_CTA}
-                </Link>
-                <span className="text-muted">, sans créer de compte.</span>
-              </p>
-              <p className="mt-2 text-center text-sm leading-relaxed text-muted">
-                Aucune carte à l&apos;inscription. Abonnement sans engagement, résiliable à tout
-                moment depuis votre espace.
-              </p>
+            <div className="mx-auto mt-10 grid max-w-2xl gap-6 lg:max-w-none lg:grid-cols-2">
+              {OFFERS.map(({ plan, features, action }) => (
+                <article key={plan.id} aria-label={`Abonnement ${plan.label}`}
+                  className="motion-reveal flex min-w-0 flex-col rounded-[2rem] border border-line bg-surface p-6 sm:p-8">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">
+                        Abonnement {plan.label}
+                      </p>
+                      <PriceHeadline priceCents={plan.priceCents} />
+                    </div>
+                    <p className="rounded-full bg-accent-soft px-3.5 py-1.5 text-sm font-bold text-accent-strong">
+                      0 % de commission
+                    </p>
+                  </div>
+                  <ul className="my-8 grid gap-x-5 gap-y-3 sm:grid-cols-2">
+                    {features.map((item) => (
+                      <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
+                        <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                          ✓
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-auto text-center text-sm leading-relaxed">
+                    <p className="mb-4 text-muted">
+                      {plan.id === PREMIUM_PLAN.id
+                        ? "Caisse Square · Bientôt disponible"
+                        : "Essai sans carte bancaire"}
+                    </p>
+                    <Link href="/signup" className={`${primaryCta} inline-flex w-full`}>{action}</Link>
+                    <p className="mt-3 text-muted">
+                      {plan.id === PREMIUM_PLAN.id
+                        ? "Choisissez Premium dans votre espace Abonnement."
+                        : "Sans engagement, résiliable depuis votre espace."}
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
+            <p className="mt-6 text-center text-sm text-muted">
+              <Link href={DEMO_HREF} className="font-semibold text-brand hover:underline">{DEMO_CTA}</Link>
+              <span>, sans créer de compte.</span>
+            </p>
           </div>
         </section>
 
