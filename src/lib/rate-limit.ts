@@ -30,6 +30,11 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
     if (buckets.size >= MAX_BUCKETS) {
       prune(now);
     }
+    // Refuser une nouvelle clé s’il n’y a plus de place, sans évincer les
+    // compteurs actifs (ce qui permettrait de contourner leur limite).
+    if (!bucket && buckets.size >= MAX_BUCKETS) {
+      return { allowed: false, retryAfterSeconds: 60 };
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true };
   }

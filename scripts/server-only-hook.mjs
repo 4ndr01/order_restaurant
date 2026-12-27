@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,4 +47,15 @@ export async function resolve(specifier, context, nextResolve) {
 function typescriptFile(base) {
   const candidates = [base, `${base}.ts`, `${base}.tsx`, `${base}.mts`, join(base, "index.ts")];
   return candidates.find((file) => existsSync(file));
+}
+
+// Node sait exécuter les fichiers .ts mais ne transforme pas le JSX.
+export async function load(url, context, nextLoad) {
+  if (url.startsWith("file:") && url.endsWith(".tsx")) {
+    const source = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
+      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    return { format: "module", source, shortCircuit: true };
+  }
+  return nextLoad(url, context);
 }

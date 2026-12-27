@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/auth";
+import { kitchenOrder } from "@/lib/kitchen-order";
 import { resolveBaseUrl } from "@/lib/base-url";
 import { refundOrder } from "@/lib/payments";
 import { getOrder, getRestaurantById, updateOrderStatus } from "@/lib/repo";
@@ -60,5 +61,5 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!order) {
     return Response.json({ error: "Commande introuvable." }, { status: 404 });
   }
-  return Response.json(order);
+  return Response.json(auth.session.role === "team" ? kitchenOrder(order, "team") : order);
 }

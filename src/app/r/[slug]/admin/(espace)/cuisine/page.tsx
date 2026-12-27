@@ -3,7 +3,8 @@ import KitchenBoard from "@/components/KitchenBoard";
 import ServiceControls from "@/components/ServiceControls";
 import { orderClosureMessage, orderingRefusal } from "@/lib/access";
 import { getSession } from "@/lib/auth";
-import { getRestaurantById, listOrders } from "@/lib/repo";
+import { kitchenOrder } from "@/lib/kitchen-order";
+import { getRestaurantById, listKitchenOrders } from "@/lib/repo";
 import { serviceRefusal } from "@/lib/service-hours";
 
 export const dynamic = "force-dynamic";
@@ -13,17 +14,18 @@ export default async function KitchenPage() {
   if (!session) return null;
 
   const [orders, restaurant] = await Promise.all([
-    listOrders(session.restaurantId),
+    listKitchenOrders(session.restaurantId),
     getRestaurantById(session.restaurantId),
   ]);
   return (
     <>
-    <div className="mx-auto w-full max-w-5xl px-5">
-      <BillSharesPanel />
-    </div>
+    {session.role === "owner" && (
+      <div className="mx-auto w-full max-w-5xl px-5">
+        <BillSharesPanel />
+      </div>
+    )}
     <KitchenBoard
-      initialOrders={orders}
-      canRefund={session.role === "owner"}
+      initialOrders={orders.map((order) => kitchenOrder(order, session.role))}
       initialService={{
         ordersPaused: restaurant?.ordersPaused ?? false,
         openingHours: restaurant?.openingHours ?? null,

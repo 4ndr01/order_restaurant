@@ -11,7 +11,7 @@ const ID = /^[A-Za-z0-9_-]{8,40}$/;
 
 /** Parts pour l'écran de la salle : ouvertes pendant le partage, puis l'historique du jour. */
 export async function GET() {
-  const auth = await requireSession({ allowTeam: true });
+  const auth = await requireSession();
   if ("response" in auth) return auth.response;
 
   const floor = await listFloorBillShares(auth.session.restaurantId);
@@ -39,7 +39,7 @@ function toShareView(payment: StoredBillPayment): ShareView[] {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSession({ allowTeam: true });
+  const auth = await requireSession();
   if ("response" in auth) return auth.response;
 
   const body = await request.json().catch(() => null);

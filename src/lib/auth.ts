@@ -136,8 +136,8 @@ export async function signup(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Adresse email invalide." };
   }
-  if (input.password.length < 8) {
-    return { error: "Le mot de passe doit faire au moins 8 caractères." };
+  if (input.password.length < 8 || input.password.length > 256) {
+    return { error: "Le mot de passe doit faire entre 8 et 256 caractères." };
   }
   if (await isSlugTaken(slug)) {
     return { error: "Cette adresse est déjà prise, choisissez-en une autre." };
@@ -154,23 +154,42 @@ export async function signup(
   const trialStartedAt = new Date();
   const trialEndsAt = new Date(trialStartedAt.getTime() + TRIAL_PERIOD_DAYS * 86_400_000);
 
-  await sql`
-    INSERT INTO restaurants (
-      id, slug, name, plan, price_cents, trial_started_at, trial_ends_at
-    )
-    VALUES (
-      ${restaurantId}, ${slug}, ${restaurantName}, ${CURRENT_PLAN.id}, ${CURRENT_PLAN.priceCents},
-      ${trialStartedAt}, ${trialEndsAt}
-    )
-  `;
-  await sql`
-    INSERT INTO restaurant_owners (id, restaurant_id, email, password_hash, dpa_accepted_at)
-    VALUES (
-      ${ownerId}, ${restaurantId}, ${email}, ${passwordHash},
-      ${input.dpaAccepted ? new Date() : null}
-    )
-  `;
-  await seedRestaurant(restaurantId);
+  try {
+    // Le restaurant, son propriétaire et la carte d'exemple forment une seule
+    // unité : aucune inscription incomplète si une requête échoue.
+    await sql.begin(async (tx) => {
+      await tx`
+        INSERT INTO restaurants (
+          id, slug, name, plan, price_cents, trial_started_at, trial_ends_at
+        )
+        VALUES (
+          ${restaurantId}, ${slug}, ${restaurantName}, ${CURRENT_PLAN.id}, ${CURRENT_PLAN.priceCents},
+          ${trialStartedAt}, ${trialEndsAt}
+        )
+      `;
+      await tx`
+        INSERT INTO restaurant_owners (id, restaurant_id, email, password_hash, dpa_accepted_at)
+        VALUES (
+          ${ownerId}, ${restaurantId}, ${email}, ${passwordHash},
+          ${input.dpaAccepted ? new Date() : null}
+        )
+      `;
+      await seedRestaurant(restaurantId, tx);
+    });
+  } catch (error) {
+    // Deux inscriptions concurrentes peuvent passer le contrôle initial.
+    // La contrainte unique arbitre, la transaction perdante est annulée.
+    const conflict = error as { code?: string; constraint_name?: string };
+    if (conflict.code === "23505") {
+      if (conflict.constraint_name === "restaurants_slug_key") {
+        return { error: "Cette adresse est déjà prise, choisissez-en une autre." };
+      }
+      if (conflict.constraint_name === "restaurant_owners_email_key") {
+        return { error: "Un compte existe déjà avec cet email." };
+      }
+    }
+    throw error;
+  }
 
   const session: SessionPayload = {
     restaurantId,

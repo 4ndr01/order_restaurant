@@ -1,11 +1,24 @@
 import { setSessionCookie, signup } from "@/lib/auth";
 import { issueVerificationToken, sendVerificationEmail } from "@/lib/email-verification";
+import { signupRateLimit } from "@/lib/signup-rate-limit";
+import { clientIp, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  if (!body) {
+  const limit = signupRateLimit(clientIp(request));
+  if (!limit.allowed) {
+    return tooManyRequests(limit.retryAfterSeconds, "Trop de tentatives d’inscription. Réessayez plus tard.");
+  }
+
+  // Un formulaire normal tient largement dans 16 Kio.
+  const raw = await request.text().catch(() => "");
+  if (raw.length > 16_384) {
+    return Response.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { body = null; }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return Response.json({ error: "Requête invalide." }, { status: 400 });
   }
 
