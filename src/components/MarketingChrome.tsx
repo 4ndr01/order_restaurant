@@ -274,11 +274,11 @@ export function TrialBand() {
 }
 
 /** Grand prix des cartes tarif : montant HT, équivalent TTC, taux de TVA. */
-export function PriceHeadline() {
+export function PriceHeadline({ priceCents = ANNOUNCED_PLAN.priceCents }: { priceCents?: number }) {
   return (
     <div>
-      <p className="mt-2 text-5xl font-extrabold tracking-tight text-brand">{PRICE_HT}</p>
-      <p className="mt-2 text-lg font-semibold text-foreground">soit {PRICE_TTC}</p>
+      <p className="mt-2 text-5xl font-extrabold tracking-tight text-brand">{formatPriceHt(priceCents)}</p>
+      <p className="mt-2 text-lg font-semibold text-foreground">soit {formatPriceTtc(priceCents)}</p>
       <p className="mt-1 text-sm text-muted">{VAT_NOTE}</p>
     </div>
   );

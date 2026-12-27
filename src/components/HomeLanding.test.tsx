@@ -28,3 +28,14 @@ test("la vitrine conserve les contenus visibles dès le rendu, avec des classes 
   assert.match(html, /<h1[^>]*>.*Vos clients commandent depuis leur table\./);
   assert.match(html, /<h2[^>]*>La commande à table en trois étapes<\/h2>/);
 });
+
+test("chaque abonnement dispose de sa propre carte tarifaire sur l’accueil", () => {
+  const html = renderToStaticMarkup(createElement(HomeLanding)).replace(/\s/g, " ");
+  for (const [plan, ht, ttc] of [["Standard", "29", "34,80"], ["Premium", "49", "58,80"]]) {
+    const card = html.split(`<article aria-label="Abonnement ${plan}"`)[1]?.split("</article>")[0];
+    assert.ok(card?.includes(`${ht} € HT/mois`));
+    assert.ok(card?.includes(`${ttc} € TTC`));
+    assert.ok(card?.includes('href="/signup"'));
+    assert.equal(card?.includes("Caisse Square · Bientôt disponible"), plan === "Premium");
+  }
+});
