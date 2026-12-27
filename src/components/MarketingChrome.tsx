@@ -25,15 +25,15 @@ export const DEMO_HREF = "/demo";
 export const DEMO_CTA = "Essayer la démo";
 
 export const secondaryCta =
-  "min-h-12 items-center justify-center rounded-full bg-surface px-6 text-center text-base font-semibold text-foreground transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "min-h-12 items-center justify-center rounded-full border border-line bg-surface px-6 text-center text-base font-semibold text-foreground transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export const primaryCta =
-  "card-float min-h-12 items-center justify-center rounded-full bg-brand px-6 text-center text-base font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "min-h-12 items-center justify-center rounded-full bg-foreground px-6 text-center text-base font-semibold text-white transition hover:bg-brand-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const CITIES_ALPHA = [...CITY_DIRECTORY].sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
 const navLink =
-  "flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-foreground/80 transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium text-foreground/80 transition hover:bg-brand-soft hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const SECTIONS = [
   { href: "/#fonctionnement", label: "Fonctionnement" },
@@ -138,13 +138,13 @@ function SectionNav({ className }: { className: string }) {
 
 export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line/80 bg-background/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-3">
+    <header className="sticky top-0 z-20 border-b border-line/80 bg-surface/95 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-3">
         <Link
           href="/"
           className="inline-flex items-center gap-2 text-lg font-extrabold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          <BrandMark />
+          <BrandMark className="size-8 shrink-0 rounded-lg" />
           {BRAND_NAME}
         </Link>
         <SectionNav className="hidden items-center gap-1 lg:flex" />

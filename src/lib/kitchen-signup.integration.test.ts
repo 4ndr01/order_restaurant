@@ -29,6 +29,16 @@ describe("inscription atomique et historique cuisine", { skip: !hasDatabase }, (
     assert.equal(tables.count, 6);
   });
 
+  it("distingue l’URL du restaurant du compte email lors d'une inscription", async () => {
+    const slug = `${prefix}-url`;
+    const password = "motdepasse-test";
+    const original = await signup({ restaurantName: "Restaurant de test", slug, email: `${slug}@example.com`, password });
+    assert.ok(!("error" in original));
+    const taken = await signup({ restaurantName: "Autre restaurant", slug, email: `${slug}-2@example.com`, password });
+    assert.ok("error" in taken);
+    if ("error" in taken) assert.match(taken.error, /URL de restaurant.*ce n’est pas votre email/);
+  });
+
   it("garde les anciennes commandes actives et les archives récentes, sans mélanger les restaurants", async () => {
     const createRestaurant = async (slug: string) => {
       const result = await signup({restaurantName: "Cuisine de test", slug, email: `${slug}@example.com`, password: "motdepasse-test"});

@@ -229,3 +229,61 @@ export function KitchenMockup() {
     </div>
   );
 }
+
+/** Aperçu décoratif, sans chargement d'image, script, animation ni données réelles. */
+export function ProductOverviewMockup() {
+  const stats = [
+    { label: "Commandes", value: "8" },
+    { label: "En préparation", value: "3" },
+    { label: "Encaissé", value: "184,50 €" },
+  ];
+  return (
+    <div aria-hidden="true" className="grid min-w-0 items-center gap-3 select-none sm:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)]">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-xs text-muted">
+          <span className="flex gap-1"><span className="size-1.5 rounded-full bg-line" /><span className="size-1.5 rounded-full bg-line" /><span className="size-1.5 rounded-full bg-line" /></span>
+          <span className="truncate">We Good Kim · Espace restaurant</span>
+        </div>
+        <div className="p-3.5 sm:p-4">
+          <p className="text-lg font-semibold">Aujourd’hui</p>
+          <p className="text-xs text-muted">Le Bistrot des Tilleuls</p>
+          <div className="mt-4 grid grid-cols-3 gap-1.5">
+            {stats.map((stat, index) => (
+              <div key={stat.label} className={`min-w-0 rounded-xl p-2.5 ${index === 2 ? "bg-brand-soft text-brand" : "bg-background"}`}>
+                <p className="text-[10px] leading-tight text-muted">{stat.label}</p>
+                <p className="mt-1 text-xs font-semibold tracking-tight sm:text-sm lg:text-base">{stat.value}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 text-xs font-semibold">Commandes en cours</p>
+          {[["#012", "Table 4", "En préparation"], ["#013", "Table 2", "Reçue"]].map(([number, table, status]) => (
+            <div key={number} className="mt-2 flex min-w-0 items-center justify-between gap-1.5 border-t border-line pt-2 text-[10px] sm:text-xs">
+              <span className="font-semibold">{number}</span><span className="whitespace-nowrap text-muted">{table}</span><span className="text-right font-medium text-brand">{status}</span>
+            </div>
+          ))}
+          <p className="mt-4 text-[10px] text-muted">Exemple d’interface · données fictives</p>
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-[14rem] rounded-[1.9rem] bg-foreground p-1.5">
+        <div className="min-h-[15.5rem] rounded-[1.55rem] bg-surface px-3 pb-4 pt-3">
+          <div className="relative flex items-center justify-between">
+            <span className="text-[9px] font-semibold">12:45</span>
+            <span className="absolute left-1/2 top-0 h-2.5 w-12 -translate-x-1/2 rounded-full bg-foreground" />
+          </div>
+          <div className="mt-4">
+            <p className="text-lg font-semibold tracking-tight">Le Bistrot</p>
+            <p className="text-[10px] text-muted">Table 4</p>
+            <p className="mt-3 w-fit rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand">Plats</p>
+            {[{ name: "Burrata", price: 10.9, emoji: "🥗" }, { name: "Saumon", price: 21.5, emoji: "🐟" }].map((dish) => (
+              <div key={dish.name} className="mt-3 flex items-center gap-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-lg">{dish.emoji}</span>
+                <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{dish.name}</p><p className="text-[10px] text-brand">{formatPrice(dish.price)}</p></div>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-white">+</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

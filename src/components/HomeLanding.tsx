@@ -1,6 +1,6 @@
 import Link from "next/link";
 import FeatureIcon, { type FeatureIconName } from "@/components/FeatureIcon";
-import { KitchenMockup, PhoneMockup } from "@/components/HomeMockups";
+import { KitchenMockup, ProductOverviewMockup } from "@/components/HomeMockups";
 import JsonLd from "@/components/JsonLd";
 import {
   CITY_PAGES,
@@ -21,7 +21,7 @@ import { ANNOUNCED_PLAN } from "@/lib/plans";
 
 const PLAN_NAME = `Abonnement ${ANNOUNCED_PLAN.label}`;
 
-const sectionTitle = "text-3xl font-extrabold tracking-tight text-balance sm:text-4xl";
+const sectionTitle = "text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
 const REASSURANCE = ["Sans carte bancaire", "Sans application à installer", "Sans engagement"] as const;
 
@@ -112,57 +112,64 @@ export default function HomeLanding() {
   return (
     <MarketingShell>
       <main id="contenu">
-        <section className="relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-accent-soft/70 blur-3xl"
-          />
-          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:py-20">
-            <div>
-              <p className="inline-flex max-w-xl flex-wrap items-center gap-2 rounded-full bg-accent-soft px-3.5 py-1.5 text-left text-xs font-bold uppercase leading-snug tracking-[0.14em] text-accent-strong">
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                0 % de commission · {PRICE}
-              </p>
-              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Vos clients commandent depuis leur table
-                {/* Le point de cette police s'écarte du mot : on le rapproche. */}
-                <span className="-ml-[0.08em]">.</span>{" "}
-                <span className="text-brand">Le paiement arrive chez vous</span>
-                <span className="-ml-[0.08em] text-brand">.</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-                Un QR code par table : vos clients commandent et paient sur leur téléphone, la
-                cuisine reçoit tout en direct. L&apos;argent arrive sur votre compte, sans
-                commission.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
-                  {TRIAL_CTA}
-                </Link>
-                <Link href={DEMO_HREF} className={`${secondaryCta} inline-flex w-full sm:w-auto`}>
-                  {DEMO_CTA}
-                </Link>
-                {/* Sur téléphone, « Se connecter » est déjà dans l'en-tête. */}
-                <Link href="/login" className={`${secondaryCta} hidden sm:inline-flex`}>
-                  Se connecter
-                </Link>
-              </div>
-              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-foreground/80">
-                {REASSURANCE.map((item) => (
-                  <li key={item} className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="font-bold text-brand">✓</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+        <section className="border-b border-line bg-background">
+          <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-12 text-center sm:px-8 sm:pb-16 sm:pt-16">
+            <p className="text-sm font-semibold leading-relaxed text-brand">
+              0 % de commission · {PRICE}
+            </p>
+            <h1 className="mx-auto mt-5 max-w-6xl text-balance text-[2.1rem] font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl lg:text-[3.65rem]">
+              <span className="lg:block">Vos clients commandent depuis leur table.</span>
+              {" "}
+              <span className="lg:block">Le paiement arrive chez vous.</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-3xl text-pretty text-base leading-relaxed text-muted sm:text-lg">
+              Un QR code par table : vos clients commandent et paient sur leur téléphone, la
+              cuisine reçoit tout en direct. L&apos;argent arrive sur votre compte, sans
+              commission.
+            </p>
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
+                {TRIAL_CTA}
+              </Link>
+              <Link href={DEMO_HREF} className={`${secondaryCta} inline-flex w-full sm:w-auto`}>
+                {DEMO_CTA}
+              </Link>
+              <Link href="/login" className="hidden min-h-12 items-center rounded-full px-3 text-sm font-semibold text-muted hover:text-foreground hover:underline sm:inline-flex">
+                Se connecter
+              </Link>
             </div>
+            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted">
+              {REASSURANCE.map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="font-bold text-brand">✓</span>
+                  {item}
+                </li>
+              ))}
+            </ul>
 
-            <PhoneMockup />
+            <div className="mt-10 grid items-stretch gap-6 rounded-[2rem] border border-line bg-brand-soft/60 p-5 text-left sm:p-7 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.65fr)]">
+              <div className="flex min-w-0 flex-col justify-center">
+                <p className="text-2xl font-semibold tracking-tight sm:text-3xl">Un seul outil.</p>
+                <p className="mt-1 text-xl tracking-tight text-muted">De la carte au paiement.</p>
+                <div className="mt-5 rounded-2xl border border-line bg-surface p-4">
+                  <p className="flex items-center gap-2 font-semibold">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="size-5 shrink-0 text-brand"><path d="M12 2c1.4 6 3.9 8.6 10 10-6.1 1.4-8.6 4-10 10C10.6 16 8.1 13.4 2 12 8.1 10.6 10.6 8 12 2Z" /></svg>
+                    Import de carte par IA
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">Une photo ou un PDF de votre carte devient un brouillon modifiable. Vous validez avant publication.</p>
+                </div>
+                <div className="mt-3 rounded-2xl border border-line bg-surface p-4">
+                  <p className="text-3xl font-semibold tracking-tight text-brand">0 %</p>
+                  <p className="mt-1 text-sm text-muted">de commission We Good Kim</p>
+                </div>
+              </div>
+              <ProductOverviewMockup />
+            </div>
           </div>
         </section>
 
         <section id="fonctionnement" aria-labelledby="fonctionnement-titre" className="scroll-mt-28 bg-surface">
-          <div className="reveal mx-auto w-full max-w-6xl px-5 py-16">
+          <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="fonctionnement-titre" className={sectionTitle}>
               La commande à table en trois étapes
             </h2>
@@ -182,8 +189,8 @@ export default function HomeLanding() {
             </p>
             <ol className="mt-10 grid gap-4 md:grid-cols-3">
               {STEPS.map((step, index) => (
-                <li key={step.title} className="relative rounded-3xl bg-background p-6">
-                  <span className="text-5xl font-extrabold leading-none text-accent">
+                <li key={step.title} className="relative rounded-2xl border border-line bg-background p-6">
+                  <span className="text-4xl font-semibold leading-none text-brand">
                     {index + 1}
                   </span>
                   <h3 className="mt-3 text-lg font-bold">{step.title}</h3>
@@ -195,7 +202,7 @@ export default function HomeLanding() {
         </section>
 
         <section id="avantages" aria-labelledby="avantages-titre" className="scroll-mt-28">
-          <div className="reveal mx-auto w-full max-w-6xl px-5 py-16">
+          <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="avantages-titre" className={sectionTitle}>
               Tout pour le service, du QR code à la cuisine
             </h2>
@@ -207,7 +214,7 @@ export default function HomeLanding() {
             </p>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((feature) => (
-                <li key={feature.title} className="card-float-sm rounded-3xl bg-surface p-5">
+                <li key={feature.title} className="rounded-2xl border border-line bg-surface p-5">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-brand">
                     <FeatureIcon name={feature.icon} />
                   </span>
@@ -222,7 +229,7 @@ export default function HomeLanding() {
         {/* overflow-clip et non hidden : hidden ferait de la section une zone de
             défilement, et le ticket suivrait son défilement (nul) au lieu de la page. */}
         <section aria-labelledby="cuisine-titre" className="overflow-clip bg-surface">
-          <div className="reveal mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-20">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-20">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-strong">En cuisine</p>
               <h2 id="cuisine-titre" className={`mt-2 ${sectionTitle}`}>
@@ -244,7 +251,7 @@ export default function HomeLanding() {
         </section>
 
         <section aria-labelledby="argent-titre" className="bg-brand text-white">
-          <div className="reveal mx-auto w-full max-w-6xl px-5 py-16 lg:py-20">
+          <div className="mx-auto w-full max-w-6xl px-5 py-16 lg:py-20">
             <h2 id="argent-titre" className={sectionTitle}>
               Votre argent reste le vôtre
             </h2>
@@ -267,7 +274,7 @@ export default function HomeLanding() {
         </section>
 
         <section id="tarif" aria-labelledby="tarif-titre" className="scroll-mt-28">
-          <div className="reveal mx-auto w-full max-w-6xl px-5 py-16">
+          <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <h2 id="tarif-titre" className={`${sectionTitle} text-center`}>
               Un seul tarif
             </h2>
@@ -278,7 +285,7 @@ export default function HomeLanding() {
                 Détails du tarif
               </Link>
             </p>
-            <div className="card-float mx-auto mt-10 max-w-2xl rounded-[2rem] border-t-4 border-accent bg-surface p-7 sm:p-9">
+            <div className="mx-auto mt-10 max-w-2xl rounded-[2rem] border border-line bg-surface p-7 sm:p-9">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">{PLAN_NAME}</p>
@@ -360,7 +367,7 @@ export default function HomeLanding() {
                 <li key={page.href}>
                   <Link
                     href={page.href}
-                    className="card-float-sm flex h-full items-start justify-between gap-4 rounded-3xl bg-surface p-6 transition hover:-translate-y-0.5"
+                    className="flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-6 transition hover:border-brand/40"
                   >
                     <span>
                       <span className="block text-lg font-bold">{page.label}</span>
@@ -394,7 +401,7 @@ export default function HomeLanding() {
                 <li key={page.href}>
                   <Link
                     href={page.href}
-                    className="card-float-sm flex h-full items-start justify-between gap-4 rounded-3xl bg-background p-6 transition hover:-translate-y-0.5"
+                    className="flex h-full items-start justify-between gap-4 rounded-2xl border border-line bg-background p-6 transition hover:border-brand/40"
                   >
                     <span>
                       <span className="block text-lg font-bold">{page.label}</span>

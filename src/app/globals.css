@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
-/* Palette alignée sur le logo We Good Kim : vert forêt sur fond crème. */
+/* Direction visuelle moderne : surfaces claires, encre neutre et vert forêt. */
 :root {
-  --background: #f5efe0;
-  --surface: #fffcf5;
-  --foreground: #1b2a21;
-  --muted: #65705f;
-  --border: #e7dfca;
-  --brand: #1f4d36;
-  --brand-strong: #153a28;
-  --brand-soft: #e8eddc;
-  --accent: #c8a15a;
+  --background: #f8f9f7;
+  --surface: #ffffff;
+  --foreground: #171b18;
+  --muted: #5e6861;
+  --border: #dce2dc;
+  --brand: #215640;
+  --brand-strong: #173e2e;
+  --brand-soft: #eaf2ed;
+  --accent: #d1ae73;
   /* Doré assez foncé pour du texte sur fond crème (contraste ≥ 4,5:1). */
-  --accent-strong: #7f5f22;
-  --accent-soft: #f3e8cf;
-  --shadow-color: 150deg 30% 22%;
+  --accent-strong: #785525;
+  --accent-soft: #f5efe4;
+  --shadow-color: 150deg 12% 18%;
 }
 
 @theme inline {
@@ -234,13 +234,13 @@ textarea {
 .card-float {
   box-shadow:
     0 1px 2px hsl(var(--shadow-color) / 0.06),
-    0 12px 28px -8px hsl(var(--shadow-color) / 0.16);
+    0 8px 24px -12px hsl(var(--shadow-color) / 0.12);
 }
 
 .card-float-sm {
   box-shadow:
     0 1px 2px hsl(var(--shadow-color) / 0.05),
-    0 6px 16px -6px hsl(var(--shadow-color) / 0.14);
+    0 4px 12px -8px hsl(var(--shadow-color) / 0.1);
 }
 
 @media print {

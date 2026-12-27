@@ -140,7 +140,7 @@ export async function signup(
     return { error: "Le mot de passe doit faire entre 8 et 256 caractères." };
   }
   if (await isSlugTaken(slug)) {
-    return { error: "Cette adresse est déjà prise, choisissez-en une autre." };
+    return { error: "Cette URL de restaurant est déjà prise. Choisissez une autre adresse pour votre restaurant (ce n’est pas votre email)." };
   }
 
   const [existingOwner] = await sql`SELECT 1 FROM restaurant_owners WHERE email = ${email}`;
@@ -182,7 +182,7 @@ export async function signup(
     const conflict = error as { code?: string; constraint_name?: string };
     if (conflict.code === "23505") {
       if (conflict.constraint_name === "restaurants_slug_key") {
-        return { error: "Cette adresse est déjà prise, choisissez-en une autre." };
+        return { error: "Cette URL de restaurant est déjà prise. Choisissez une autre adresse pour votre restaurant (ce n’est pas votre email)." };
       }
       if (conflict.constraint_name === "restaurant_owners_email_key") {
         return { error: "Un compte existe déjà avec cet email." };
