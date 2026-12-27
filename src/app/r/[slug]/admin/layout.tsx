@@ -12,6 +12,7 @@ import {
   showSubscriptionLink,
   type AdminSurface,
 } from "@/lib/access";
+import { analyticsAllowed } from "@/lib/premium-analytics";
 import { getSession } from "@/lib/auth";
 import { ownerVerification } from "@/lib/email-verification";
 import { BRAND_NAME } from "@/lib/brand";
@@ -88,6 +89,7 @@ export default async function AdminLayout({
           surfaceOpen("orders") || surfaceOpen("export")
             ? { href: base, label: "Tableau de bord" }
             : null,
+          restaurant && analyticsAllowed(restaurant) ? { href: `${base}/analyses`, label: "Analyses" } : null,
           { href: `${base}/demarrage`, label: "Démarrage" },
           surfaceOpen("kitchen") ? { href: `${base}/cuisine`, label: "Cuisine" } : null,
           surfaceOpen("menu") ? { href: `${base}/menu`, label: "Menu" } : null,

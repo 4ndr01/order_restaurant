@@ -219,7 +219,7 @@ export default async function SubscriptionPage({
         <div className="mt-6 rounded-2xl border border-current/10 p-4">
           <h2 className="font-bold">Premium · {formatPublicPrice(PREMIUM_PLAN.priceCents)}</h2>
           <p className="mt-2 text-sm text-muted">
-            Standard avec export des ventes réglées vers Square. La connexion à la caisse
+            Standard avec analyse des ventes, panier moyen, articles populaires, heures de pointe et export des ventes réglées vers Square. La connexion à la caisse
             est en test et ne traite aucune vente réelle. Votre abonnement reste inchangé.
           </p>
         </div>

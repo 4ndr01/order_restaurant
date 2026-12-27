@@ -137,7 +137,7 @@ export default function PricingPage() {
                 id="premium"
                 title={`Premium en préparation · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`}
                 paragraphs={[
-                  "Premium reprendra la formule Standard et ajoutera l’export des ventes réglées vers la caisse Square. Cette intégration est en test. Seule la formule Standard est ouverte à la souscription aujourd’hui.",
+                  "Premium reprendra la formule Standard avec une comparaison des ventes sur 7, 30 ou 90 jours, le classement des articles, les heures de pointe et l’export vers la caisse Square. Cette intégration est en test. Seule la formule Standard est ouverte à la souscription aujourd’hui.",
                 ]}
               />
               <ArticleSection
