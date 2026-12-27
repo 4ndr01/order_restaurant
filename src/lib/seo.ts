@@ -52,8 +52,7 @@ export function publicPageMetadata({
 /**
  * Article de blog. L'Open Graph est redéfini ici : un `openGraph` de page
  * remplace celui de la mise en page racine, il ne le complète pas.
- * L'image reste celle du fichier `opengraph-image` à la racine, tant qu'on
- * n'en impose pas une autre.
+ * La couverture propre à l’article est utilisée aussi pour les réseaux.
  */
 export function articlePageMetadata({
   title,
@@ -61,12 +60,14 @@ export function articlePageMetadata({
   path,
   publishedAt,
   updatedAt,
+  image,
 }: {
   title: string;
   description: string;
   path: string;
   publishedAt: string;
   updatedAt: string;
+  image: { url: string; width: number; height: number; alt: string };
 }): Metadata {
   return {
     title,
@@ -81,21 +82,13 @@ export function articlePageMetadata({
       type: "article",
       publishedTime: publishedAt,
       modifiedTime: updatedAt,
-      // Le fichier racine n'est plus repris dès qu'une page définit `openGraph`.
-      images: [
-        {
-          url: "/opengraph-image",
-          width: 1200,
-          height: 630,
-          alt: `${BRAND_NAME} : commande à table, payée sur votre compte Stripe`,
-        },
-      ],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/twitter-image"],
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 }
