@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import AllergenPicker from "@/components/AllergenPicker";
 import MenuImport from "@/components/MenuImport";
+import AiMenuImport, { type AiImportAvailability } from "@/components/AiMenuImport";
 import OptionGroupsEditor from "@/components/OptionGroupsEditor";
 import { api } from "@/lib/client";
 import { allergenLabels, type Allergen } from "@/lib/allergens";
@@ -34,7 +35,7 @@ const EMPTY_ITEM = {
   translations: {} as ItemTranslations,
 };
 
-export default function MenuManager({ initialData }: { initialData: MenuPayload }) {
+export default function MenuManager({ initialData, aiImport }: { initialData: MenuPayload; aiImport?: AiImportAvailability }) {
   const [data, setData] = useState<MenuPayload>(initialData);
   const [error, setError] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
@@ -78,6 +79,7 @@ export default function MenuManager({ initialData }: { initialData: MenuPayload 
         affiche le français.
       </p>
 
+      {aiImport && <AiMenuImport availability={aiImport} onImported={refresh} />}
       <MenuImport onImported={refresh} />
 
       {error && (

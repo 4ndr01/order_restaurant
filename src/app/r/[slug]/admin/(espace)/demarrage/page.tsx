@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import RestaurantOnboarding from "@/components/RestaurantOnboarding";
+import { menuAiConfigured } from "@/lib/mistral-menu-import";
 import { getOwnerSession } from "@/lib/auth";
 import { getRestaurantById, listMenuItems, listTables } from "@/lib/repo";
 
@@ -26,7 +27,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ slu
       </div>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Bienvenue, {restaurant.name} !</h1>
       <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">Préparez votre restaurant en quatre étapes. Vous pouvez revenir à ce guide quand vous le voulez ; il ne bloque aucune fonctionnalité de votre espace.</p>
-      <RestaurantOnboarding restaurantId={session.restaurantId} slug={slug} firstTableId={tables[0]?.id ?? null} facts={{
+      <RestaurantOnboarding restaurantId={session.restaurantId} slug={slug} firstTableId={tables[0]?.id ?? null} aiImportEnabled={menuAiConfigured()} facts={{
         availableItems: menuItems.filter((item) => item.available).length,
         tableCount: tables.length,
         onlinePayment: restaurant.onlinePayment,

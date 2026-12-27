@@ -166,3 +166,12 @@ npm run build
 ```
 
 Les tests utilisent Node 24 (chargeur TypeScript natif et JSX via TypeScript). Les tests d’intégration requièrent un `DATABASE_URL` pointant sur une base **jetable de test**, jamais sur Neon de production. GitHub Actions crée une instance PostgreSQL isolée pour les vérifications de chaque PR vers `main`.
+
+
+## Import de menu par IA (optionnel)
+
+Le responsable peut importer une photo JPG/PNG/WebP ou un PDF (8 Mo, 5 pages maximum). Avec `MISTRAL_API_KEY` et `MISTRAL_MENU_IMPORT_ENABLED=true` côté serveur, l'éditeur de carte et le guide de démarrage affichent cette option. Sans ces deux variables, l'import CSV classique reste disponible et aucune requête Mistral n'est envoyée.
+
+L'API transmet le document directement à l'endpoint européen Mistral OCR 4.1 avec une annotation JSON structurée, sans enregistrer le fichier d'origine dans Neon. Les photos sont redimensionnées avec suppression des métadonnées EXIF/GPS. Les documents doivent exclusivement contenir une carte de restaurant, sans données personnelles de clients ou documents confidentiels. L'OCR propose les plats et la catégorie, mais un prix ambigu reste vide ; il ne déduit ou ne coche jamais les allergènes. Le responsable contrôle chaque recette/allergène, corrige les données, choisit les lignes à importer et confirme avant l'enregistrement. Le CSV existant valide et importe les lignes, sans remplacer la carte existante.
+
+Pour ce premier déploiement, seul un responsable à l'email vérifié et dont le restaurant est en essai ou abonné peut lancer l'analyse, hors démo. Limites en mémoire **par instance** : 5 analyses par restaurant et 40 au total sur 24 h, 5 pages par analyse, 3 fichiers simultanés. Elles se réinitialisent aux redémarrages et ne remplacent pas un plafond de dépense Mistral. Configurer un budget dédié et vérifier les conditions de traitement des documents avant d'activer l'option. Les tests simulent l'API : aucun crédit n'est consommé. Pour un essai réel, utiliser une carte autorisée via un compte de test vérifié et comparer chaque champ à l'original avant import.

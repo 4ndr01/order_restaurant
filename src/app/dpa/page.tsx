@@ -206,6 +206,9 @@ export default function DataProcessingPage() {
           ))}
         </ul>
         <p>
+          L&apos;import IA facultatif des cartes est destiné uniquement aux documents de menus fournis par le restaurateur. Il ne transmet pas les commandes, les emails ou les données de paiement des clients à Mistral AI ; le Restaurant ne doit pas joindre de données personnelles de clients.
+        </p>
+        <p>
           Resend envoie aussi les emails du compte restaurateur (confirmation d&apos;adresse, mot
           de passe oublié, fin d&apos;essai). Ces emails concernent le responsable, dont{" "}
           {BRAND_NAME} est responsable de traitement, et non les clients du Restaurant.
