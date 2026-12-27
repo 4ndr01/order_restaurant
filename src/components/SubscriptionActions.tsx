@@ -5,19 +5,23 @@ import { api } from "@/lib/client";
 
 export default function SubscriptionActions({
   subscribeLabel,
+  premiumLabel,
   manageLabel,
 }: {
+  premiumLabel?: string | null;
   subscribeLabel: string | null;
   manageLabel: string | null;
 }) {
-  const [pending, setPending] = useState<"subscribe" | "manage" | null>(null);
+  const [pending, setPending] = useState<"subscribe" | "premium" | "manage" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function open(action: "subscribe" | "manage") {
+  async function open(action: "subscribe" | "premium" | "manage") {
     setPending(action);
     setError(null);
     try {
-      const path = action === "subscribe" ? "/api/admin/stripe/subscription" : "/api/admin/stripe/portal";
+      const path = action === "manage" ? "/api/admin/stripe/portal"
+        : action === "premium" ? "/api/admin/stripe/subscription?plan=premium"
+        : "/api/admin/stripe/subscription";
       const { url } = await api<{ url: string }>(path, { method: "POST" });
       window.location.assign(url);
     } catch (cause) {
@@ -41,6 +45,12 @@ export default function SubscriptionActions({
             className="card-float min-h-12 max-w-full whitespace-normal rounded-full bg-brand px-6 py-3 text-center font-semibold leading-snug text-white transition hover:bg-brand-strong disabled:opacity-50"
           >
             {pending === "subscribe" ? "Ouverture de Stripe…" : subscribeLabel}
+          </button>
+        ) : null}
+        {premiumLabel && subscribeLabel ? (
+          <button type="button" disabled={pending !== null} onClick={() => open("premium")}
+            className="min-h-12 rounded-full bg-brand-soft px-6 py-3 font-semibold text-brand disabled:opacity-50">
+            {pending === "premium" ? "Ouverture de Stripe…" : premiumLabel}
           </button>
         ) : null}
         {manageLabel ? (

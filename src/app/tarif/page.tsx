@@ -20,7 +20,7 @@ import {
 } from "@/components/MarketingChrome";
 import { publicSiteUrl } from "@/lib/base-url";
 import { BRAND_NAME } from "@/lib/brand";
-import { subscriptionOfferLd } from "@/lib/plans";
+import { formatPublicPrice, PREMIUM_PLAN, subscriptionOfferLd } from "@/lib/plans";
 import { publicPageMetadata } from "@/lib/seo";
 
 const title = "Prix logiciel commande à table sans commission | We Good Kim";
@@ -101,7 +101,7 @@ export default function PricingPage() {
               {`Le tarif : ${PRICE}, après ${TRIAL_DAYS} jours d'essai`}
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              {`${BRAND_NAME} tient la commande à table des restaurants en France : menu par QR code, écran cuisine, et paiement en ligne si vous le souhaitez. Un seul abonnement, ${PLAN_LABEL}, à ${PRICE}. L'essai de ${TRIAL_DAYS} jours commence à l'inscription et ne demande pas de carte.`}
+              {`${BRAND_NAME} tient la commande à table des restaurants en France : menu par QR code, écran cuisine, et paiement en ligne si vous le souhaitez. La formule ${PLAN_LABEL} est à ${PRICE}. L'essai de ${TRIAL_DAYS} jours commence à l'inscription et ne demande pas de carte.`}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
@@ -133,6 +133,13 @@ export default function PricingPage() {
             </div>
 
             <div className="mt-14 space-y-12">
+              <ArticleSection
+                id="premium"
+                title={`Premium en préparation · ${formatPublicPrice(PREMIUM_PLAN.priceCents)}`}
+                paragraphs={[
+                  "Premium reprendra la formule Standard et ajoutera l’export des ventes réglées vers la caisse Square. Cette intégration est en test. Seule la formule Standard est ouverte à la souscription aujourd’hui.",
+                ]}
+              />
               <ArticleSection
                 id="essai"
                 title="Ce que couvrent les jours d'essai"

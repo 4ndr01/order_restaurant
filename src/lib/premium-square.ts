@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { matchesPremium, type PilotPrice } from "./premium";
 import type Stripe from "stripe";
 
 export function eligible(
   subscription: Pick<Stripe.Subscription, "status" | "customer" | "livemode"> & {
-    items: { data: { price: { id: string } }[] };
+    items: { data: { price: PilotPrice }[] };
   },
   customer: string,
   premium: string,
@@ -14,7 +15,7 @@ export function eligible(
   return !!customer && !!standard && !!premium && premium !== standard &&
     !subscription.livemode && subscription.status === "active" &&
     (typeof owner === "string" ? owner : owner.id) === customer &&
-    subscription.items.data.some(item => item.price.id === premium);
+    subscription.items.data.length === 1 && matchesPremium(subscription.items.data[0].price, premium);
 }
 
 export type Sale = {

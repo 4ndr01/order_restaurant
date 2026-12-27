@@ -3,8 +3,15 @@ import assert from "node:assert/strict";
 import { eligible, exportSale } from "./premium-square";
 import { POST } from "../app/api/cron/square/route";
 
+import { matchesPremium, premiumPilotEnabled } from "./premium";
+import { PREMIUM_PLAN, PAID_PLAN, vatIncludedCents } from "./plans";
+import { openSubscriptionCheckout } from "./billing";
+import type { Restaurant } from "./types";
+
+const price = { id: "premium", unit_amount: 4900, currency: "eur",
+  recurring: { interval: "month", interval_count: 1, usage_type: "licensed" } };
 const sub = { customer: "cus", status: "active" as const, livemode: false,
-  items: { data: [{ price: { id: "premium" } }] } };
+  items: { data: [{ price }] } };
 const sale = { restaurant_id: "r", id: "123", cents: 850, gratuity: 100,
   lines: [{ name: "Café", unitPrice: 4.25, quantity: 2 }] };
 
@@ -62,4 +69,34 @@ test("un écart côté Square interrompt la vente avant le règlement", async ()
       total_money: { amount: 900, currency: "EUR" } } });
   }));
   assert.equal(calls, 1);
+});
+
+test("49 € HT mensuels, TVA en sus, sans modifier Standard", () => {
+  assert.equal(PAID_PLAN.priceCents, 2900);
+  assert.equal(PREMIUM_PLAN.priceCents, 4900);
+  assert.equal(vatIncludedCents(PREMIUM_PLAN.priceCents), 5880);
+  assert.ok(matchesPremium(price, "premium"));
+  for (const change of [{ unit_amount: 2900 }, { currency: "usd" }, { tax_behavior: "inclusive" },
+    { recurring: null }, { recurring: { ...price.recurring, interval: "year" } }]) {
+    assert.ok(!matchesPremium({ ...price, ...change }, "premium"));
+  }
+});
+
+test("aucun Checkout Premium réel ou hors pilote, même en appel direct", async () => {
+  const previous = process.env;
+  try {
+    process.env = { ...previous, STRIPE_PRICE_ID: "standard", STRIPE_PREMIUM_PRICE_ID: "premium",
+      SQUARE_TEST_RESTAURANT_ID: "pilot", STRIPE_SECRET_KEY: "sk_test_example" };
+    const checkout = (id: string) => openSubscriptionCheckout({ id } as Restaurant,
+      null, "https://example.org", "premium");
+    assert.ok(premiumPilotEnabled("pilot"));
+    await assert.rejects(checkout("other"), /réservé au pilote/);
+    process.env.STRIPE_SECRET_KEY = "sk_live_example";
+    await assert.rejects(checkout("pilot"), /réservé au pilote/);
+    process.env.STRIPE_SECRET_KEY = "sk_test_example";
+    process.env.STRIPE_PREMIUM_PRICE_ID = "standard";
+    await assert.rejects(checkout("pilot"), /réservé au pilote/);
+  } finally {
+    process.env = previous;
+  }
 });
