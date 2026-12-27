@@ -72,8 +72,8 @@ export default function MenuManager({ initialData, aiImport }: { initialData: Me
   const targetCategoryId = newItem.categoryId || data.categories[0]?.id || "";
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
-      <h1 className="text-2xl font-extrabold tracking-tight">Carte du restaurant</h1>
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <h1 className="text-3xl font-semibold tracking-tight">Carte du restaurant</h1>
       <p className="mt-1 text-sm text-muted">
         Les modifications sont visibles immédiatement par les clients. Sans traduction, la carte
         affiche le français.

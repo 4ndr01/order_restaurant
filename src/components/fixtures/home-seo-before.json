@@ -1,0 +1,202 @@
+{
+  "headings": [
+    [
+      1,
+      "Vos clients commandent depuis leur table. Le paiement arrive chez vous."
+    ],
+    [
+      2,
+      "La commande à table en trois étapes"
+    ],
+    [
+      3,
+      "Créez votre espace"
+    ],
+    [
+      3,
+      "Posez un QR code par table"
+    ],
+    [
+      3,
+      "Servez"
+    ],
+    [
+      2,
+      "Tout pour le service, du QR code à la cuisine"
+    ],
+    [
+      3,
+      "Carte en ligne"
+    ],
+    [
+      3,
+      "Options et suppléments"
+    ],
+    [
+      3,
+      "Allergènes"
+    ],
+    [
+      3,
+      "Paiement en ligne"
+    ],
+    [
+      3,
+      "Écran cuisine"
+    ],
+    [
+      3,
+      "Tickets imprimés"
+    ],
+    [
+      3,
+      "Horaires et fermeture"
+    ],
+    [
+      3,
+      "Accès équipe"
+    ],
+    [
+      2,
+      "La commande arrive, la cuisine n&#x27;a plus qu&#x27;à envoyer"
+    ],
+    [
+      2,
+      "Votre argent reste le vôtre"
+    ],
+    [
+      3,
+      "Sur votre compte"
+    ],
+    [
+      3,
+      "De commission"
+    ],
+    [
+      3,
+      "Frais bancaires Stripe"
+    ],
+    [
+      2,
+      "Un seul tarif"
+    ],
+    [
+      2,
+      "Questions fréquentes"
+    ],
+    [
+      2,
+      "Guides pour bien démarrer"
+    ],
+    [
+      2,
+      "La commande à table en France"
+    ],
+    [
+      2,
+      "Ouvrez la commande à table de votre restaurant"
+    ]
+  ],
+  "links": [
+    "#contenu",
+    "/",
+    "/#avantages",
+    "/#fonctionnement",
+    "/#questions",
+    "/alternative-sunday",
+    "/blog",
+    "/blog/choisir-solution-commande-a-table",
+    "/blog/commande-a-table-qr-code",
+    "/blog/menu-digital-allergenes",
+    "/blog/modes-de-paiement-restaurant",
+    "/blog/pourboire-paiement-a-table",
+    "/blog/reduire-attente-restaurant",
+    "/cgu",
+    "/cgv",
+    "/commande-a-table-aix-en-provence",
+    "/commande-a-table-angers",
+    "/commande-a-table-bar-cafe",
+    "/commande-a-table-bordeaux",
+    "/commande-a-table-caen",
+    "/commande-a-table-clermont-ferrand",
+    "/commande-a-table-dijon",
+    "/commande-a-table-grenoble",
+    "/commande-a-table-laval",
+    "/commande-a-table-lille",
+    "/commande-a-table-limoges",
+    "/commande-a-table-lyon",
+    "/commande-a-table-marseille",
+    "/commande-a-table-metz",
+    "/commande-a-table-montpellier",
+    "/commande-a-table-nancy",
+    "/commande-a-table-nantes",
+    "/commande-a-table-nice",
+    "/commande-a-table-nimes",
+    "/commande-a-table-orleans",
+    "/commande-a-table-paris",
+    "/commande-a-table-perpignan",
+    "/commande-a-table-qr-code",
+    "/commande-a-table-reims",
+    "/commande-a-table-rennes",
+    "/commande-a-table-rouen",
+    "/commande-a-table-saint-brieuc",
+    "/commande-a-table-saint-malo",
+    "/commande-a-table-strasbourg",
+    "/commande-a-table-toulon",
+    "/commande-a-table-toulouse",
+    "/commande-a-table-tours",
+    "/commande-a-table-vannes",
+    "/confidentialite",
+    "/contact",
+    "/demo",
+    "/dpa",
+    "/guide/qr-code-tables",
+    "/login",
+    "/mentions-legales",
+    "/menu-qr-code-restaurant",
+    "/paiement-a-table",
+    "/signup",
+    "/tarif",
+    "/villes"
+  ],
+  "faq": [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Comment les clients paient-ils ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Si vous activez le paiement en ligne, le client règle par carte au moment de commander. Stripe Checkout s'ouvre sur votre compte connecté, et Stripe verse ensuite l'argent sur le compte bancaire que vous avez indiqué. We Good Kim ne détient pas ces sommes. La commande n'est envoyée en cuisine qu'une fois le paiement confirmé. Sans paiement en ligne, elle part en cuisine et le client règle en salle."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment annuler l'abonnement ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Dans votre espace, la page Abonnement ouvre le portail client Stripe. Vous y changez de carte, consultez vos factures et résiliez quand vous voulez. Rien n'est prélevé tant que vous n'avez pas souscrit l'abonnement vous-même. L'inscription ne demande pas de carte : l'essai de 14 jours commence à la création du restaurant."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Combien de temps pour être prêt ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Le compte est utilisable dès l'inscription : le menu d'exemple et six tables sont déjà là. Vous remplacez les plats, vous ajustez les prix, vous imprimez les QR codes. Pour encaisser en ligne, Stripe demande en général un SIRET, une pièce d'identité et un RIB. L'espace Paiements indique d'y prévoir environ dix minutes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quels frais faut-il prévoir ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "L'inscription est gratuite, sans carte bancaire. L'essai de 14 jours commence à ce moment-là, avec le service complet. Ensuite, l'abonnement Standard coûte 29 € HT/mois, soit 34,80 € TTC. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne)."
+          }
+        }
+      ]
+    }
+  ]
+}

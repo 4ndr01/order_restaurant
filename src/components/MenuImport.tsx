@@ -50,12 +50,12 @@ export default function MenuImport({ onImported }: { onImported: () => Promise<v
   }
 
   return (
-    <section id="import-menu" className="card-float mt-8 scroll-mt-32 rounded-3xl bg-surface p-5">
+    <section id="import-menu" className="mt-7 scroll-mt-32 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-bold">Importer un menu</h2>
+          <h2 className="font-semibold">Importer un fichier CSV</h2>
           <p className="mt-1 text-sm text-muted">
-            Fichier CSV : catégorie, nom, description, prix, allergènes. Les plats sont ajoutés,
+            Import classique (tableur uniquement, pas de PDF ou photo) : catégorie, nom, description, prix, allergènes. Les plats sont ajoutés,
             la carte actuelle n&apos;est pas remplacée. Les allergènes se séparent par des
             points-virgules (gluten;lait) ou par leur nom français.
           </p>
