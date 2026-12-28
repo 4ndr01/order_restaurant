@@ -24,7 +24,7 @@ export type ServiceClock = {
 
 /**
  * Délai de rafraîchissement de l'écran cuisine, ou null pour ne rien demander
- * au serveur. Onglet caché, fermeture manuelle, ou hors horaires : on n'interroge
+ * au serveur. Onglet caché, ou hors service sans commande active : on n'interroge
  * pas la base (Neon resterait allumé tant qu'une requête arrive avant son
  * délai d'extinction, environ 5 minutes).
  */
@@ -32,8 +32,10 @@ export function kitchenPollDelayMs(
   service: ServiceClock,
   visible: boolean,
   now = new Date(),
+  hasActiveOrders = false,
 ): number | null {
   if (!visible) return null;
+  if (hasActiveOrders) return LIVE_POLL_MS;
   if (service.ordersPaused) return null;
   if (service.openingHours && !isOpenAt(service.openingHours, now)) return null;
   return LIVE_POLL_MS;

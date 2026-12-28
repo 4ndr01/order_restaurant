@@ -1,3 +1,12 @@
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
 export async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
     cache: "no-store",
@@ -13,7 +22,7 @@ export async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
-    throw new Error(payload?.error ?? "Une erreur est survenue.");
+    throw new ApiError(payload?.error ?? "Une erreur est survenue.", response.status);
   }
 
   if (response.status === 204) {

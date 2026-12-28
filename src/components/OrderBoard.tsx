@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DemoTour, { RestartDemoTour } from "@/components/DemoTour";
 import LegalLinks from "@/components/LegalLinks";
 import { DEMO_TOUR_EVENT, DEMO_TOUR_STEPS, readTourState } from "@/lib/demo-tour";
 import { allergenLabels } from "@/lib/allergens";
-import { api } from "@/lib/client";
+import { api, ApiError } from "@/lib/client";
 import { formatPrice } from "@/lib/format";
 import {
   MENU_COPY,
@@ -75,7 +75,10 @@ export default function OrderBoard({
   const [zoomed, setZoomed] = useState<MenuItem | null>(null);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const attempt = useRef<{ key: string; body: string } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [recoveryNeeded, setRecoveryNeeded] = useState(false);
 
   const setQuantity = useCallback((key: string, quantity: number) => {
     setCart((current) => {
@@ -169,22 +172,35 @@ export default function OrderBoard({
   const knownTable = menu.tables.find((table) => table.id === tableId) ?? null;
   const tableUnknown = Boolean(tableId) && !knownTable;
 
-  async function submitOrder() {
+  async function submitOrder(retryPrevious = false) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setSendError(null);
     try {
+      const body = JSON.stringify({
+        tableId: selectedTable,
+        note,
+        customerEmail: onlinePayment || isDemo ? "" : customerEmail,
+        lines: lines.map((line) => ({
+          menuItemId: line.item.id,
+          quantity: line.quantity,
+          optionIds: line.optionIds,
+        })),
+      });
+      if (attempt.current && attempt.current.body !== body && !retryPrevious) {
+        setSendError(copy.checkPreviousOrder);
+        sendingRef.current = false;
+        setSending(false);
+        setRecoveryNeeded(true);
+        return;
+      }
+      if (!attempt.current) attempt.current = { body, key: crypto.randomUUID() };
       const order = await api<Order & { checkoutUrl?: string }>(`/api/r/${restaurantSlug}/orders`, {
         method: "POST",
-        body: JSON.stringify({
-          tableId: selectedTable,
-          note,
-          customerEmail: onlinePayment || isDemo ? "" : customerEmail,
-          lines: lines.map((line) => ({
-            menuItemId: line.item.id,
-            quantity: line.quantity,
-            optionIds: line.optionIds,
-          })),
-        }),
+        body: attempt.current.body,
+        headers: { "Idempotency-Key": attempt.current.key },
+        signal: AbortSignal.timeout(20_000),
       });
       if (order.checkoutUrl) {
         window.location.assign(order.checkoutUrl);
@@ -195,7 +211,15 @@ export default function OrderBoard({
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement voulu, voir ci-dessus
       window.location.assign(`/r/${restaurantSlug}/commande/${order.id}`);
     } catch (error) {
-      setSendError((error as Error).message);
+      if (error instanceof ApiError && [400, 403, 404].includes(error.status)) {
+        attempt.current = null;
+        setRecoveryNeeded(false);
+        setSendError(error.message);
+      } else {
+        setRecoveryNeeded(Boolean(attempt.current));
+        setSendError(copy.submissionUnconfirmed);
+      }
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -590,11 +614,16 @@ export default function OrderBoard({
             </div>
 
             <div className="safe-bottom px-5 pt-4">
-              {sendError && <p className="mb-3 text-sm text-red-600">{sendError}</p>}
+              {sendError && <p role="alert" className="mb-3 text-sm text-red-600">{sendError}</p>}
+              {recoveryNeeded && (
+                <button type="button" disabled={sending} onClick={() => submitOrder(true)} className="mb-3 w-full rounded-full border border-line px-4 py-3 text-sm font-semibold text-brand disabled:opacity-50">
+                  {copy.retryPreviousOrder}
+                </button>
+              )}
               <button
                 type="button"
                 data-tour={isDemo ? "valider" : undefined}
-                onClick={submitOrder}
+                onClick={() => submitOrder()}
                 disabled={sending || lines.length === 0}
                 className="card-float min-h-14 w-full rounded-full bg-brand px-5 font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
               >

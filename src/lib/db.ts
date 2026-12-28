@@ -290,6 +290,9 @@ async function migrate(): Promise<void> {
       ADD COLUMN IF NOT EXISTS stripe_payment_intent_id text,
       ADD COLUMN IF NOT EXISTS paid_at timestamptz
   `;
+  // L'identifiant de tentative est privé et permet de rejouer un envoi ambigu.
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS request_key text, ADD COLUMN IF NOT EXISTS request_hash text`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS orders_restaurant_request_key_idx ON orders (restaurant_id, request_key) WHERE request_key IS NOT NULL`;
   // Compteur d'ouvertures du menu, par restaurant et par jour (heure de
   // Paris). Uniquement des totaux : aucune donnée sur les visiteurs.
   await sql`
