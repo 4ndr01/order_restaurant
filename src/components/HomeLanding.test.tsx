@@ -11,7 +11,9 @@ test("la refonte conserve les titres indexables, le maillage et les données FAQ
   const headings = [...html.matchAll(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((match) => [Number(match[1]), match[2].replace(/<[^>]+>/g, "").trim()]);
   const links = new Set([...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]));
   const faq = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
-  assert.deepEqual(headings, baseline.headings);
+  const newHeading = [2, "Pilotez vos ventes, pas seulement vos commandes."];
+  assert.equal(headings.filter(heading => heading[0] === newHeading[0] && heading[1] === newHeading[1]).length, 1);
+  assert.deepEqual(headings.filter(heading => heading[1] !== newHeading[1]), baseline.headings);
   for (const link of baseline.links) assert.ok(links.has(link), `Lien indexable perdu : ${link}`);
   assert.deepEqual(faq, baseline.faq);
   assert.match(html, /Un QR code par table/);
@@ -38,4 +40,15 @@ test("chaque abonnement dispose de sa propre carte tarifaire sur l’accueil", (
     assert.ok(card?.includes('href="/signup"'));
     assert.equal(card?.includes("Caisse Square · Bientôt disponible"), plan === "Premium");
   }
+});
+
+
+test("la vitrine présente les analyses Premium sans inventer de résultats clients", () => {
+  const html = renderToStaticMarkup(createElement(HomeLanding));
+  assert.match(html, /id="analyses-premium"/);
+  assert.match(html, /href="#analyses-premium"/);
+  assert.match(html, /Aperçu de l’espace Analyses · données fictives/);
+  for (const label of ["Ventes hors pourboires", "Panier moyen", "Article le plus vendu", "Heure de pointe", "Tester les analyses gratuitement"]) assert.ok(html.includes(label));
+  assert.match(html, /Inclus pendant les 14 jours d’essai, sans carte bancaire/);
+  assert.match(html, /premium-chart-line/);
 });
