@@ -7,7 +7,7 @@ test("accès Premium en production et isolation du pilote de test", () => {
   try {
     process.env = { ...env, STRIPE_PRICE_ID: "a", STRIPE_PREMIUM_PRICE_ID: "b",
       SQUARE_TEST_RESTAURANT_ID: "pilot", STRIPE_SECRET_KEY: "sk_test_example" };
-    const pilot = { id: "pilot", isDemo: false, plan: "premium", priceCents: 4900,
+    const pilot = { trialStartedAt: null, trialEndsAt: null, id: "pilot", isDemo: false, plan: "premium", priceCents: 4900,
       stripeSubscriptionStatus: "active", stripeSubscriptionId: "sub" };
     assert.ok(analyticsAllowed(pilot));
     for (const change of [{ id: "other" }, { plan: "standard" }, { isDemo: true },
@@ -57,4 +57,22 @@ test("classements par quantité puis ventes et par fréquentation", () => {
     { ...row, kind: "hour", label: "18" }, { ...row, kind: "hour", label: "12", volume: 4 }], calendar(7));
   assert.equal(report.dishes[0].label, "B");
   assert.equal(report.hours[0].label, "12");
+});
+
+test("essai sans carte et choix anticipé de Standard jusqu’à la date de fin exacte", () => {
+  const r = { id: "r", plan: "lancement", isDemo: false, priceCents: 0,
+    stripeSubscriptionStatus: null, stripeSubscriptionId: null,
+    trialStartedAt: "2026-12-01T10:00:00Z", trialEndsAt: "2026-12-15T10:00:00Z" };
+  const last = new Date("2026-12-15T09:59:59.999Z");
+  assert.ok(analyticsAllowed(r, new Date(r.trialStartedAt)));
+  assert.ok(analyticsAllowed(r, last));
+  const standard = { ...r, plan: "standard", stripeSubscriptionStatus: "trialing", stripeSubscriptionId: "sub" };
+  assert.ok(analyticsAllowed(standard, last));
+  for (const account of [r, standard]) {
+    assert.ok(!analyticsAllowed(account, new Date(r.trialEndsAt)));
+    assert.ok(!analyticsAllowed(account, new Date("2026-11-30")));
+    assert.ok(!analyticsAllowed({ ...account, isDemo: true }, last));
+    assert.ok(!analyticsAllowed({ ...account, trialEndsAt: null }, last));
+    assert.ok(!analyticsAllowed({ ...account, stripeSubscriptionStatus: "active" }, last));
+  }
 });

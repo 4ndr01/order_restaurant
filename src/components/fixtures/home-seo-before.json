@@ -193,7 +193,7 @@
           "name": "Quels frais faut-il prévoir ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "L'inscription est gratuite, sans carte bancaire. L'essai de 14 jours commence à ce moment-là, avec la formule Standard. Ensuite, Standard coûte 29 € HT/mois, soit 34,80 € TTC et Premium 49 € HT/mois, soit 58,80 € TTC. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne)."
+            "text": "L'inscription est gratuite, sans carte bancaire. L'essai de 14 jours commence à ce moment-là, avec les analyses Premium incluses. Ensuite, Standard coûte 29 € HT/mois, soit 34,80 € TTC et Premium 49 € HT/mois, soit 58,80 € TTC. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne)."
           }
         }
       ]

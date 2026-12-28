@@ -118,7 +118,7 @@ export default function SalesTermsPage() {
       <Section title="4. Essai">
         <p>
           L&apos;inscription ouvre un essai de {TRIAL_PERIOD_DAYS} jours, sans carte bancaire,
-          pendant lequel le service est complet. À la fin de cet essai, les nouvelles commandes en
+          avec les analyses Premium. Après l’essai, ces analyses nécessitent un abonnement Premium. À la fin de cet essai, les nouvelles commandes en
           ligne sont mises en pause tant que le Restaurant n&apos;a pas souscrit l&apos;abonnement.
         </p>
         <p>

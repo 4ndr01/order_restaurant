@@ -70,7 +70,7 @@ export default function AdminAccessBanner(
     <div className="border-b border-line bg-brand-soft">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
         <p className="text-sm font-semibold text-brand">
-          Essai gratuit : il vous reste {joursLabel(daysLeft)}. Ensuite, {price}.
+          Analyses Premium incluses. Fin de l’essai dans {joursLabel(daysLeft)}. Offres dès {price}.
         </p>
         <Link
           href={href}

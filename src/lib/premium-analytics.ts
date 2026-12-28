@@ -5,8 +5,17 @@ import { PREMIUM_PLAN } from "./plans";
 import { premiumAvailable } from "./premium";
 import type { Restaurant } from "./types";
 
-export function analyticsAllowed(r: Pick<Restaurant, "id" | "plan" | "isDemo" |
-  "stripeSubscriptionId" | "stripeSubscriptionStatus" | "priceCents">) {
+type AnalyticsAccount = Pick<Restaurant, "id" | "plan" | "isDemo" |
+  "stripeSubscriptionId" | "stripeSubscriptionStatus" | "priceCents" | "trialStartedAt" | "trialEndsAt">;
+
+export function inAnalyticsTrial(r: AnalyticsAccount, now = new Date()) {
+  return !r.isDemo && !!r.trialStartedAt && !!r.trialEndsAt &&
+    Date.parse(r.trialStartedAt) <= now.getTime() && now.getTime() < Date.parse(r.trialEndsAt) &&
+    !["active", "past_due", "unpaid", "paused"].includes(r.stripeSubscriptionStatus ?? "");
+}
+
+export function analyticsAllowed(r: AnalyticsAccount, now = new Date()) {
+  if (inAnalyticsTrial(r, now)) return true;
   return !r.isDemo && r.plan === PREMIUM_PLAN.id && r.priceCents === PREMIUM_PLAN.priceCents &&
     !!r.stripeSubscriptionId && ["active", "trialing"].includes(r.stripeSubscriptionStatus ?? "") && premiumAvailable(r.id);
 }
@@ -42,6 +51,9 @@ export function summarize(rows: Row[], dates: string[]) {
   return {
     previous: metrics(dates.slice(0, dates.length / 2)),
     current: metrics(dates.slice(dates.length / 2)),
+    heat: rows.filter(r => r.kind === "heat").map(r => ({
+      day: Number(r.label.split("-")[0]) - 1, hour: Number(r.label.split("-")[1]), count: r.volume,
+    })),
     dishes: rows.filter(r => r.kind === "dish").sort((a,b) => b.volume - a.volume || b.cents - a.cents),
     hours: rows.filter(r => r.kind === "hour").sort((a,b) => b.volume - a.volume || Number(a.label) - Number(b.label)),
   };
@@ -76,6 +88,7 @@ export async function getAnalytics(r: Restaurant, days: Period) {
       SUM(tip * 100)::float8 AS tips
     FROM sales GROUP BY 2
     UNION ALL SELECT 'hour', to_char(local_time,'HH24'), count(*)::int, 0, 0, 0 FROM recent GROUP BY 2
+    UNION ALL SELECT 'heat', to_char(local_time,'ID-HH24'), count(*)::int, 0, 0, 0 FROM recent GROUP BY 2
     UNION ALL SELECT 'dish', label, volume, cents, 0, 0 FROM dishes
   `;
   return summarize(rows, dates);

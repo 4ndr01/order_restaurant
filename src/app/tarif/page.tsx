@@ -54,7 +54,7 @@ const OFFERS = [
   },
   {
     plan: PREMIUM_PLAN,
-    description: "Choisissez Premium dans votre espace Abonnement lors de la souscription.",
+    description: "Les analyses Premium sont incluses pendant l’essai, sans carte bancaire.",
     features: [
       "Toutes les fonctionnalités de Standard",
       "Comparaison des ventes sur 7, 30 ou 90 jours avec la période précédente",
@@ -71,7 +71,7 @@ const OFFERS = [
 const FAQ: FaqItem[] = [
   {
     q: "Faut-il une carte bancaire pour s'inscrire ?",
-    a: `Non. L'inscription demande le nom du restaurant, l'adresse du menu, un email et un mot de passe. Aucune carte n'est enregistrée. L'essai de ${TRIAL_DAYS} jours commence à la création du restaurant, avec la formule Standard.`,
+    a: `Non. L'inscription demande le nom du restaurant, l'adresse du menu, un email et un mot de passe. Aucune carte n'est enregistrée. L'essai de ${TRIAL_DAYS} jours commence à la création du restaurant, avec les analyses Premium incluses.`,
   },
   {
     q: "Que se passe-t-il à la fin de l'essai ?",
@@ -170,8 +170,8 @@ export default function PricingPage() {
                 title="Ce que couvrent les jours d'essai"
                 paragraphs={[
                   `L'essai dure ${TRIAL_DAYS} jours et démarre à la création du restaurant, pas au premier scan d'un client. Le compte est utilisable tout de suite : un menu d'exemple (entrées, plats, desserts, boissons) et six tables sont déjà créés. Vous les remplacez par votre carte et par les noms de vos tables.`,
-                  "Pendant ces jours, le service est le même qu'avec l'abonnement : édition du menu, photos, allergènes, QR codes à imprimer, écran cuisine, suivi du client, export des commandes. Le paiement en ligne, lui, dépend de l'inscription Stripe du restaurant. On peut tout à fait servir avec un règlement en salle pendant l'essai, puis activer Stripe ensuite.",
-                  "Aucun montant ne part tout seul à la fin de l'essai. L'abonnement se prend sur la page Abonnement de votre espace, quand vous décidez de continuer. Si vous ne le prenez pas, les commandes en ligne s'arrêtent, le reste du compte reste consultable.",
+                  "L’essai inclut les analyses Premium et toutes les fonctions Standard, dont édition du menu, photos, allergènes, QR codes à imprimer, écran cuisine, suivi du client, export des commandes. Le paiement en ligne, lui, dépend de l'inscription Stripe du restaurant. On peut tout à fait servir avec un règlement en salle pendant l'essai, puis activer Stripe ensuite.",
+                  "Aucun montant ne part tout seul à la fin de l'essai. L'abonnement se prend sur la page Abonnement de votre espace, quand vous décidez de continuer. Si vous ne le prenez pas, les commandes en ligne s'arrêtent, les analyses Premium se ferment et vos données restent conservées. Seule la formule Premium permet de conserver les analyses après l’essai.",
                 ]}
               />
 
