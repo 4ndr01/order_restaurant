@@ -87,7 +87,7 @@ function explanation(restaurant: Restaurant, billingOpen: boolean, access: Acces
     return `L'abonnement en ligne n'est pas encore ouvert. Les commandes en ligne sont en pause. ${kept}`;
   }
   if (access.phase === "trial" && trialLeft) {
-    return `${trialLeft} Aucune carte n'est demandée tant que vous ne vous abonnez pas. La formule Standard est à ${price}. Si vous vous abonnez maintenant, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai.`;
+    return `${trialLeft} Les analyses Premium sont incluses sans carte bancaire pendant l’essai. Pour les conserver ensuite, choisissez Premium. La formule Standard est à ${price}. Si vous vous abonnez maintenant, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai.`;
   }
   return `Votre essai gratuit est terminé. Les commandes en ligne sont en pause. Abonnez-vous (${price}) pour les rouvrir tout de suite : le prélèvement a lieu aujourd'hui. ${kept}`;
 }
@@ -140,7 +140,7 @@ export default async function SubscriptionPage({
   const formula = subscribed
     ? current.label
     : access.phase === "trial"
-      ? "Essai gratuit"
+      ? "Essai gratuit avec analyses Premium"
       : access.phase === "demo"
         ? "Démonstration"
         : access.phase === "disabled"

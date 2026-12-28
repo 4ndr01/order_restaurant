@@ -122,7 +122,7 @@ const QUESTIONS = [
   },
   {
     q: "Quels frais faut-il prévoir ?",
-    a: `L'inscription est gratuite, sans carte bancaire. L'essai de ${TRIAL_DAYS} jours commence à ce moment-là, avec la formule Standard. Ensuite, Standard coûte ${PRICE} et Premium ${formatPublicPrice(PREMIUM_PLAN.priceCents)}. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne).`,
+    a: `L'inscription est gratuite, sans carte bancaire. L'essai de ${TRIAL_DAYS} jours commence à ce moment-là, avec les analyses Premium incluses. Ensuite, Standard coûte ${PRICE} et Premium ${formatPublicPrice(PREMIUM_PLAN.priceCents)}. Si vous vous abonnez pendant l'essai, les jours restants sont conservés et le premier prélèvement a lieu à la fin de l'essai. Une fois l'essai terminé, le prélèvement a lieu le jour de la souscription. Aucune commission n'est prise sur les commandes. Stripe facture ses propres frais de paiement, à la charge du restaurant (environ 1,5 % + 0,25 € pour une carte européenne).`,
   },
 ] as const;
 
@@ -297,7 +297,7 @@ export default function HomeLanding() {
               Standard ou Premium
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-lg text-muted">
-              {TRIAL_DAYS} jours d&apos;essai dès l&apos;inscription, puis à partir de {PRICE} si vous
+              {TRIAL_DAYS} jours d&apos;essai avec les analyses Premium, puis à partir de {PRICE} si vous
               continuez.{" "}
               <Link href="/tarif" className="font-semibold text-brand hover:underline">
                 Comparer les offres
@@ -337,7 +337,7 @@ export default function HomeLanding() {
                     <Link href="/signup" className={`${primaryCta} inline-flex w-full`}>{action}</Link>
                     <p className="mt-3 text-muted">
                       {plan.id === PREMIUM_PLAN.id
-                        ? "Choisissez Premium dans votre espace Abonnement."
+                        ? "Analyses incluses pendant les 14 jours d’essai."
                         : "Sans engagement, résiliable depuis votre espace."}
                     </p>
                   </div>

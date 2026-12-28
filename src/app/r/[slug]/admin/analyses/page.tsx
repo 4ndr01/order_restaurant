@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOwnerSession } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
-import { getAnalytics, periodFor, periods } from "@/lib/premium-analytics";
+import { Advice, Heatmap, SalesCurve } from "@/components/SalesInsights";
+import { localAdvice, variation } from "@/lib/sales-insights";
+import { getAnalytics, inAnalyticsTrial, periodFor, periods } from "@/lib/premium-analytics";
 import { getRestaurantById } from "@/lib/repo";
 
 const money = (value: number | null) => value === null ? "—" : formatPrice(value / 100);
@@ -24,23 +26,24 @@ export default async function AnalyticsPage({ searchParams }: {
   if (!report) return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <h1 className="text-2xl font-bold">Analyses Premium</h1>
-      <p className="my-4">Les comparaisons de ventes et les classements sont réservés aux abonnés Premium.</p>
+      <p className="my-4">Après les 14 jours d’essai, choisissez Premium pour accéder aux analyses de ventes.</p>
       <Link href={base + "/abonnement"} className="font-semibold text-brand underline">Voir mon abonnement</Link>
     </main>
   );
   const { current, previous, dishes, hours } = report;
-  const peak = Math.max(1, ...current.series.map(day => day.cents));
+  const trial = inAnalyticsTrial(restaurant);
+  const online = current.sales > 0 ? 100 * current.online / current.sales : 0;
   const cards = [
-    ["Ventes hors pourboires", money(current.sales), money(previous.sales)],
+    ["Ventes hors pourboires", current.sales, previous.sales],
     ["Commandes", current.count, previous.count],
-    ["Panier moyen", money(current.average), money(previous.average)],
-    ["Pourboires", money(current.tips), money(previous.tips)],
+    ["Panier moyen", current.average, previous.average],
+    ["Pourboires", current.tips, previous.tips],
   ] as const;
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 px-4 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-bold text-brand">Premium · {restaurant.name}</p>
+          <p className="text-sm font-bold text-brand">{trial ? "Essai Premium" : "Premium"} · {restaurant.name}</p>
           <h1 className="text-3xl font-extrabold tracking-tight">Analyse des ventes</h1>
         </div>
         <nav aria-label="Période" className="flex rounded-full bg-surface p-1">
@@ -52,31 +55,45 @@ export default async function AnalyticsPage({ searchParams }: {
         </nav>
       </header>
       <p className="text-sm text-muted">Du {range(current.series)} · Période précédente du {range(previous.series)}</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(([name, value, prior]) => <section key={name} className="rounded-3xl bg-surface p-5">
-          <h2 className="text-sm font-semibold text-muted">{name}</h2>
-          <p className="my-2 text-2xl font-extrabold tabular-nums">{value}</p>
-          <p className="text-sm text-muted">Précédemment {prior}</p>
-        </section>)}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cards.map(([name, value, prior]) => {
+          const delta = variation(value, prior);
+          const format = (v: number | null) => name === "Commandes" ? v : money(v);
+          return <section key={name} className="min-w-0 rounded-3xl border border-line bg-surface p-3 sm:p-5">
+            <h2 className="min-h-8 text-xs font-semibold text-muted sm:text-sm">{name}</h2>
+            <p className="mb-2 text-[clamp(0.9rem,4vw,1.45rem)] font-extrabold tracking-tight tabular-nums [overflow-wrap:anywhere]">{format(value)}</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              {delta !== null && <span className={`rounded-lg px-1.5 py-1 font-bold ${delta > 0 ? "bg-brand-soft text-brand" : delta < 0 ? "bg-red-50 text-red-700" : "bg-background"}`}>
+                {delta > 0 ? "+" : ""}{delta.toLocaleString("fr-FR")} %
+              </span>}
+              <span>Avant · {format(prior)}</span>
+            </div>
+          </section>;
+        })}
       </div>
-      {current.count === 0 ? <p className="rounded-3xl bg-surface p-6">Aucune commande éligible sur cette période. Essayez une période plus longue.</p> : <>
-        <section className="rounded-3xl bg-surface p-5">
-          <h2 className="text-lg font-bold">Ventes par jour</h2>
-          <p className="mt-1 text-sm text-muted">Payé en ligne · {money(current.online)} &nbsp; / &nbsp; Service en salle · {money(current.sales - current.online)}</p>
-          <div className="mt-6 flex h-36 items-end gap-px sm:gap-1" aria-hidden="true">
-            {current.series.map(day => <div key={day.date} title={date(day.date) + " · " + money(day.cents)}
-              className="min-w-0 flex-1 rounded-t bg-brand" style={{ height: day.cents ? Math.max(1, day.cents / peak * 100) + "%" : 0 }} />)}
+      {!current.count && <p className="rounded-3xl bg-surface p-6">Aucune commande comptabilisée pour cette période. Les ventes du jour apparaîtront demain, après la clôture de la journée à Paris.</p>}
+      {(current.count > 0 || previous.count > 0) && <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <SalesCurve key={days} current={current.series} previous={previous.series} />
+        </div>
+        <section className="rounded-3xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold">Répartition des ventes</h2>
+          <div className="mx-auto my-6 grid size-40 place-items-center rounded-full" style={{
+            background: current.sales ? `conic-gradient(#215640 ${online}%,#d1ae73 0)` : "#eaf2ed",
+          }}>
+            <div className="grid size-32 place-content-center rounded-full bg-surface text-center">
+              <strong className="text-3xl tracking-tight">{current.sales ? Math.round(online) + " %" : "—"}</strong>
+              <span className="text-xs text-muted">en ligne</span>
+            </div>
           </div>
-          <div className="flex justify-between border-t border-current/10 pt-2 text-xs text-muted">
-            <span>{date(current.series[0].date)}</span><span>{date(current.series[days-1].date)}</span>
-          </div>
-          <details className="mt-4 text-sm">
-            <summary className="cursor-pointer font-semibold text-brand">Détail journalier</summary>
-            {current.series.map(day => <div key={day.date} className="flex justify-between py-1 tabular-nums">
-              <span>{date(day.date)}</span><span>{money(day.cents)}</span>
-            </div>)}
-          </details>
+          {["Payé en ligne", "En salle"].map((label,i) => <p key={label} className="mt-2 flex flex-wrap items-center justify-between gap-1 text-sm">
+            <span className="inline-flex items-center gap-2"><span className={`size-2.5 rounded-full ${i ? "bg-accent" : "bg-brand"}`}/>{label}</span>
+            <strong>{money(i ? current.sales-current.online : current.online)}</strong>
+          </p>)}
         </section>
+      </div>}
+      {current.count > 0 && <>
+        <Heatmap key={days} cells={report.heat} />
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="rounded-3xl bg-surface p-5">
             <h2 className="mb-4 text-lg font-bold">Les 5 articles les plus vendus</h2>
@@ -99,6 +116,7 @@ export default async function AnalyticsPage({ searchParams }: {
             </div>)}
           </section>
         </div>
+        <Advice key={days} days={days} fallback={localAdvice(report)} enabled={!!process.env.MISTRAL_API_KEY?.trim()} />
       </>}
       <p className="text-sm text-muted">Jours complets à l’heure de Paris, selon la date de commande. Les ventes incluent les commandes payées en ligne et celles servies avec règlement en salle. Pour ces dernières, l’encaissement reste à vérifier en caisse. Les commandes annulées, remboursées ou partiellement réglées en ligne sont exclues.</p>
     </main>
