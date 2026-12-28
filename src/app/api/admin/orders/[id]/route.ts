@@ -18,12 +18,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return Response.json({ error: "Statut invalide." }, { status: 400 });
   }
 
+  const expectedStatus = body?.expectedStatus as OrderStatus | undefined;
+  if (expectedStatus !== undefined && !ORDER_STATUSES.includes(expectedStatus)) {
+    return Response.json({ error: "Statut précédent invalide." }, { status: 400 });
+  }
   const { restaurantId } = auth.session;
   const existing = await getOrder(restaurantId, id);
   if (!existing) {
     return Response.json({ error: "Commande introuvable." }, { status: 404 });
   }
 
+  if (expectedStatus !== undefined && existing.status !== expectedStatus) {
+    if (existing.status === status) return Response.json(auth.session.role === "team" ? kitchenOrder(existing, "team") : existing);
+    return Response.json({ error: "Cette commande a changé sur un autre écran. Actualisez son statut." }, { status: 409 });
+  }
   // Annuler une commande payée rembourse le client. Si Stripe refuse, la
   // commande reste active : on n'annule jamais sans avoir rendu l'argent.
   const capturedOnline =
@@ -57,9 +65,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
   }
 
-  const order = await updateOrderStatus(restaurantId, id, status);
+  const order = await updateOrderStatus(restaurantId, id, status, expectedStatus);
   if (!order) {
-    return Response.json({ error: "Commande introuvable." }, { status: 404 });
+    return Response.json({ error: "Commande indisponible ou déjà modifiée. Actualisez son statut." }, { status: 409 });
   }
   return Response.json(auth.session.role === "team" ? kitchenOrder(order, "team") : order);
 }

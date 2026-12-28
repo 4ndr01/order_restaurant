@@ -49,6 +49,12 @@ describe("kitchenPollDelayMs", () => {
     assert.equal(kitchenPollDelayMs(always, true, wednesday("03:00")), LIVE_POLL_MS);
   });
 
+  it("continue de suivre les commandes actives après la fermeture, sans réveiller un onglet caché", () => {
+    assert.equal(kitchenPollDelayMs({ ordersPaused: true, openingHours: null }, true, wednesday("12:00"), true), LIVE_POLL_MS);
+    assert.equal(kitchenPollDelayMs(open, true, wednesday("16:00"), true), LIVE_POLL_MS);
+    assert.equal(kitchenPollDelayMs(open, false, wednesday("16:00"), true), null);
+  });
+
   it("n'interroge pas si l'onglet est caché, le service en pause, ou hors horaires", () => {
     assert.equal(kitchenPollDelayMs(open, false, wednesday("12:00")), null);
     assert.equal(

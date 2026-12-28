@@ -10,6 +10,7 @@ import {
 } from "react";
 import KitchenTickets from "@/components/KitchenTickets";
 import { api } from "@/lib/client";
+import { createLiveRequestGate } from "@/lib/live-request";
 import { formatPrice, formatTime, minutesSince } from "@/lib/format";
 import {
   SERVICE_STATE_EVENT,
@@ -103,6 +104,11 @@ export default function KitchenBoard({
   const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
+  const pendingRef = useRef(new Set<string>());
+  const gate = useRef(createLiveRequestGate());
   // Commandes arrivées depuis l'ouverture de l'écran : surlignées quelques
   // secondes pour que la cuisine les repère tout de suite.
   const knownIds = useRef(new Set(initialOrders.map((order) => order.id)));
@@ -168,14 +174,18 @@ export default function KitchenBoard({
   }
 
   const refresh = useCallback(async () => {
+    if (pendingRef.current.size) return;
+    const request = gate.current.start();
+    if (!request) return;
     try {
-      const data = await api<{ orders: KitchenOrder[] }>("/api/admin/orders?scope=kitchen");
+      const data = await api<{ orders: KitchenOrder[] }>("/api/admin/orders?scope=kitchen", { signal: request.signal });
+      if (!request.isCurrent() || request.signal.aborted) return;
       const arrived = data.orders
         .map((order) => order.id)
         .filter((id) => !knownIds.current.has(id));
       if (arrived.length > 0) {
         if (audio.current) {
-          playChime(audio.current);
+          try { playChime(audio.current); } catch { /* Le son ne bloque jamais les commandes. */ }
         }
         if (autoPrintRef.current) {
           // Plus ancienne d'abord, dans l'ordre où la cuisine les traitera.
@@ -197,8 +207,11 @@ export default function KitchenBoard({
       }
       setOrders(data.orders);
       setError(null);
+      setLastSync(new Date());
     } catch (cause) {
-      setError((cause as Error).message);
+      if (request.isCurrent()) setError((cause as Error).message);
+    } finally {
+      request.finish();
     }
   }, [requestPrint]);
 
@@ -215,9 +228,11 @@ export default function KitchenBoard({
     return () => window.removeEventListener(SERVICE_STATE_EVENT, onService);
   }, []);
 
+  const hasActiveOrders = orders.some((order) => OPEN_STATUSES.includes(order.status));
+
   // Pas de rafraîchissement au premier affichage : la page apporte déjà
   // les commandes. Ensuite, seulement tant que l'onglet est visible et que
-  // le restaurant prend des commandes. Hors horaires, un minuteur local
+  // le restaurant prend des commandes ou qu’une commande reste active. Hors horaires, un minuteur local
   // attend l'ouverture sans rien demander au serveur.
   useEffect(() => {
     let timer: number | undefined;
@@ -235,10 +250,10 @@ export default function KitchenBoard({
       if (stopped) return;
       const visible = document.visibilityState === "visible";
       const now = new Date();
-      const delay = kitchenPollDelayMs(service, visible, now);
+      const delay = kitchenPollDelayMs(service, visible, now, hasActiveOrders);
       if (delay != null) {
         if (immediate) refresh();
-        timer = window.setInterval(() => refresh(), delay);
+        timer = window.setTimeout(() => arm(true), delay);
         return;
       }
       const wake = kitchenWakeDelayMs(service, visible, now);
@@ -250,18 +265,28 @@ export default function KitchenBoard({
     pollMounted.current = true;
     arm(immediate);
     function onVisibility() {
+      if (document.visibilityState !== "visible") gate.current.invalidate();
       arm(document.visibilityState === "visible");
     }
+    function onOnline() { if (document.visibilityState === "visible") void refresh(); }
+    function onOffline() { setError("Connexion interrompue."); }
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibility);
+    const requests = gate.current;
     return () => {
       stopped = true;
       clearTimer();
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      requests.invalidate();
     };
-  }, [refresh, service]);
+  }, [refresh, service, hasActiveOrders]);
 
   async function changeStatus(orderId: string, status: OrderStatus) {
     const target = orders.find((order) => order.id === orderId);
+    if (!target || pendingRef.current.has(orderId)) return;
     if (
       status === "annulee" &&
       target?.payment?.status === "paye" &&
@@ -271,18 +296,24 @@ export default function KitchenBoard({
     ) {
       return;
     }
-    setOrders((current) =>
-      current.map((order) => (order.id === orderId ? { ...order, status } : order)),
-    );
+    pendingRef.current.add(orderId);
+    setPendingIds(new Set(pendingRef.current));
+    setActionError(null);
+    gate.current.invalidate();
     try {
-      await api(`/api/admin/orders/${orderId}`, {
+      const confirmed = await api<{ status: OrderStatus }>(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, expectedStatus: target.status }),
+        signal: AbortSignal.timeout(20_000),
       });
+      setOrders((current) => current.map((order) => order.id === orderId ? { ...order, status: confirmed.status } : order));
     } catch (cause) {
-      setError((cause as Error).message);
+      setActionError((cause as Error).message || "Mise à jour non confirmée. Vérifiez le statut affiché.");
+    } finally {
+      pendingRef.current.delete(orderId);
+      setPendingIds(new Set(pendingRef.current));
+      void refresh();
     }
-    refresh();
   }
 
   const visible = orders.filter((order) =>
@@ -295,8 +326,8 @@ export default function KitchenBoard({
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Écran cuisine</h1>
           <p className="mt-1 text-sm text-muted">
-            Mise à jour toutes les 5 secondes pendant le service, tant que cette page est affichée.
-            Fermé ou en arrière-plan, l&apos;écran laisse la base dormir.
+            Mise à jour toutes les 5 secondes pendant le service ou tant qu’une commande reste en cours.
+            En dehors du service, actualisez manuellement si besoin.
           </p>
           <button
             type="button"
@@ -351,7 +382,13 @@ export default function KitchenBoard({
 
       {serviceControls && <div className="mt-5">{serviceControls}</div>}
 
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p role="status" className={error ? "font-semibold text-red-600" : "text-muted"}>
+          {error ? "Synchronisation interrompue : les commandes affichées peuvent être anciennes." : lastSync ? `Dernière synchronisation : ${lastSync.toLocaleTimeString("fr-FR")}` : "Commandes chargées"}
+        </p>
+        <button type="button" onClick={() => void refresh()} disabled={pendingIds.size > 0} className="rounded-full border border-line px-4 py-2 font-semibold text-brand disabled:opacity-50">Actualiser</button>
+      </div>
+      {actionError && <p role="alert" className="mt-2 text-sm text-red-600">{actionError}</p>}
 
       {visible.length === 0 ? (
         <p className="py-20 text-center text-muted">
@@ -445,6 +482,7 @@ export default function KitchenBoard({
                       order.canCancel && (
                       <button
                         type="button"
+                        disabled={pendingIds.has(order.id) || Boolean(error)}
                         onClick={() => changeStatus(order.id, "annulee")}
                         className="min-h-11 rounded-full px-4 text-sm font-medium text-muted hover:bg-red-50 hover:text-red-600"
                       >
@@ -454,6 +492,7 @@ export default function KitchenBoard({
                     {next && (
                       <button
                         type="button"
+                        disabled={pendingIds.has(order.id) || Boolean(error)}
                         onClick={() => changeStatus(order.id, next.status)}
                         className="min-h-11 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-strong"
                       >

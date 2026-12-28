@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { normalizeAllergens } from "./allergens";
 import { foldText } from "./menu-import";
 import { normalizeCategoryTranslations, normalizeItemTranslations } from "./menu-locale";
@@ -46,6 +46,7 @@ type OrderRow = {
   id: string;
   restaurant_id: string;
   reference_number: number;
+  request_hash?: string | null;
   table_id: string | null;
   table_name: string;
   customer_email: string | null;
@@ -933,8 +934,9 @@ export async function createOrder(
     customerEmail?: string | null;
     /** Vrai si le restaurant encaisse en ligne : la commande attend alors son paiement. */
     paymentRequired?: boolean;
+    requestKey?: string;
   },
-): Promise<Order | { error: string; closed?: boolean }> {
+): Promise<(Order & { replayed?: true }) | { error: string; closed?: boolean; conflict?: boolean }> {
   await ensureSchema();
 
   const restaurant = await getRestaurantById(restaurantId);
@@ -943,6 +945,24 @@ export async function createOrder(
   }
   if (restaurant.isDemo) {
     await purgeExpiredDemoOrders(restaurant.id);
+  }
+  const requestKey = input.requestKey ?? null;
+  // Ne mémorise pas une seconde copie des données du client. Le hash lie la
+  // tentative à son contenu initial, même si les prix changent ensuite.
+  const requestHash = requestKey ? createHash("sha256").update(JSON.stringify({
+    tableId: input.tableId, note: input.note, lines: input.lines,
+    customerEmail: restaurant.isDemo ? null : (input.customerEmail ?? null),
+  })).digest("hex") : null;
+  function replay(row: OrderRow) {
+    return row.request_hash === requestHash
+      ? { ...mapOrder(row), replayed: true as const }
+      : { error: "Cette tentative correspond à une autre commande.", conflict: true as const };
+  }
+  if (requestKey) {
+    const [existing] = await sql<OrderRow[]>`
+      SELECT * FROM orders WHERE restaurant_id = ${restaurantId} AND request_key = ${requestKey}
+    `;
+    if (existing) return replay(existing);
   }
   // La démo reste ouverte même si quelqu'un a posé une pause ou des horaires.
   const refusal = orderingRefusal(restaurant) ?? (restaurant.isDemo ? null : serviceRefusal(restaurant));
@@ -1005,10 +1025,16 @@ export async function createOrder(
   const id = createId();
   const tableName = table?.name ?? "À emporter";
 
-  const [row] = await sql.begin<OrderRow[]>(async (tx) => {
+  const outcome = await sql.begin(async (tx) => {
     // Verrou propre à ce restaurant : deux commandes du même établissement ne
     // reçoivent jamais le même numéro, sans bloquer les autres restaurants.
     await tx`SELECT pg_advisory_xact_lock(hashtext(${restaurantId}))`;
+    if (requestKey) {
+      const [existing] = await tx<OrderRow[]>`
+        SELECT * FROM orders WHERE restaurant_id = ${restaurantId} AND request_key = ${requestKey}
+      `;
+      if (existing) return replay(existing);
+    }
     const [{ next }] = await tx<{ next: number }[]>`
       SELECT COALESCE(MAX(reference_number), 0) + 1 AS next
       FROM orders WHERE restaurant_id = ${restaurantId}
@@ -1016,18 +1042,18 @@ export async function createOrder(
     const inserted = await tx<OrderRow[]>`
       INSERT INTO orders (
         id, restaurant_id, reference_number, table_id, table_name, customer_email,
-        lines, total, note, status, payment_status
+        lines, total, note, status, payment_status, request_key, request_hash
       ) VALUES (
         ${id}, ${restaurantId}, ${next}, ${table?.id ?? null}, ${tableName},
         ${restaurant.isDemo ? null : (input.customerEmail ?? null)}, ${tx.json(lines)}, ${total}, ${input.note}, 'recue',
-        ${paymentStatus}
+        ${paymentStatus}, ${requestKey}, ${requestHash}
       )
       RETURNING *
     `;
-    return [inserted[0]] as [OrderRow];
+    return mapOrder(inserted[0]);
   });
 
-  return mapOrder(row);
+  return outcome;
 }
 
 export async function getOrder(restaurantId: string, orderId: string): Promise<Order | null> {
@@ -1084,12 +1110,14 @@ export async function updateOrderStatus(
   restaurantId: string,
   orderId: string,
   status: OrderStatus,
+  expectedStatus?: OrderStatus,
 ): Promise<Order | null> {
   await ensureSchema();
   const rows = await sql<OrderRow[]>`
     UPDATE orders SET status = ${status}, updated_at = now()
     WHERE id = ${orderId} AND restaurant_id = ${restaurantId}
       AND payment_status NOT IN ('en_attente', 'expire', 'rembourse')
+      AND (${expectedStatus ?? null}::text IS NULL OR status = ${expectedStatus ?? null})
     RETURNING *
   `;
   return rows[0] ? mapOrder(rows[0]) : null;

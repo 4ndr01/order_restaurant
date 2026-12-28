@@ -53,6 +53,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return Response.json({ error: "Requête invalide." }, { status: 400 });
   }
 
+  // Compatible avec les clients ouverts avant le déploiement. Une nouvelle
+  // tentative doit fournir la même clé aléatoire, jamais un identifiant prévisible.
+  const requestKey = request.headers.get("Idempotency-Key");
+  if (requestKey !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) {
+    return Response.json({ error: "Identifiant de tentative invalide." }, { status: 400 });
+  }
   const lines = Array.isArray(body.lines) ? body.lines : [];
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) : "";
   const tableId = typeof body.tableId === "string" && body.tableId ? body.tableId : null;
@@ -74,10 +80,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     lines,
     customerEmail,
     paymentRequired,
+    requestKey: requestKey ?? undefined,
   });
   if ("error" in result) {
-    return Response.json({ error: result.error }, { status: result.closed ? 403 : 400 });
+    return Response.json({ error: result.error }, { status: result.conflict ? 409 : result.closed ? 403 : 400 });
   }
+
+  const { replayed, ...order } = result;
+  if (replayed) return Response.json(order, { status: 200 });
 
   const baseUrl = resolveBaseUrl(request.headers, null, new URL(request.url).origin);
 
@@ -99,5 +109,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     }
   }
 
-  return Response.json(result, { status: 201 });
+  return Response.json(order, { status: 201 });
 }

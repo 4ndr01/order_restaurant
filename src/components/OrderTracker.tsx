@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import BillPay from "@/components/BillPay";
 import GoogleReviewPrompt from "@/components/GoogleReviewPrompt";
-import { api } from "@/lib/client";
+import { api, ApiError } from "@/lib/client";
+import { createLiveRequestGate } from "@/lib/live-request";
 import { formatPrice, formatTime } from "@/lib/format";
 import { LIVE_POLL_MS, orderNeedsLiveUpdates } from "@/lib/live-poll";
 import { MENU_COPY, fill, withMenuLang, type MenuLocale } from "@/lib/menu-locale";
@@ -38,9 +39,11 @@ export default function OrderTracker({
   const copy = MENU_COPY[locale];
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const gate = createLiveRequestGate();
     let timer: number | undefined;
     // Une commande terminée ne doit plus réveiller la base, même si l'onglet
     // revient au premier plan.
@@ -53,19 +56,31 @@ export default function OrderTracker({
     }
 
     async function refresh() {
+      if (!active || finished) return;
+      const request = gate.start();
+      if (!request) return;
       try {
-        const data = await api<TrackedOrder>(`/api/r/${restaurantSlug}/orders/${orderId}`);
-        if (!active) return;
+        const data = await api<TrackedOrder>(`/api/r/${restaurantSlug}/orders/${orderId}`, { signal: request.signal });
+        if (!active || !request.isCurrent() || request.signal.aborted) return;
         setOrder(data);
         setError(null);
+        setMissing(false);
         if (!orderNeedsLiveUpdates(data)) {
           finished = true;
           clearTimer();
         }
       } catch (cause) {
-        if (active) {
+        if (active && request.isCurrent()) {
+          if (cause instanceof ApiError && cause.status === 404) {
+            setMissing(true);
+            setOrder(null);
+            finished = true;
+            clearTimer();
+          }
           setError((cause as Error).message);
         }
+      } finally {
+        request.finish();
       }
     }
 
@@ -85,17 +100,25 @@ export default function OrderTracker({
         arm();
       } else {
         clearTimer();
+        gate.invalidate();
       }
     }
+    function onOnline() { if (document.visibilityState === "visible") void refresh(); }
+    function onOffline() { if (!finished) setError("Connexion interrompue."); }
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       active = false;
       clearTimer();
+      gate.invalidate();
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [restaurantSlug, orderId]);
 
-  if (error) {
+  if (missing) {
     return (
       <main className="mx-auto w-full max-w-md px-5 py-16 text-center">
         <p className="text-lg font-medium">Commande introuvable</p>
@@ -108,8 +131,9 @@ export default function OrderTracker({
   }
 
   if (!order) {
-    return <main className="px-5 py-16 text-center text-muted">Chargement…</main>;
+    return <main role="status" className="px-5 py-16 text-center text-muted">{error ? copy.trackingReconnecting : "Chargement…"}</main>;
   }
+  const syncWarning = error ? <p role="status" className="mb-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">{copy.trackingStale}</p> : null;
 
   const menuHref = withMenuLang(
     order.tableId ? `/r/${restaurantSlug}/table/${order.tableId}` : `/r/${restaurantSlug}/menu`,
@@ -120,6 +144,7 @@ export default function OrderTracker({
     const expired = order.paymentStatus === "expire";
     return (
       <main lang={locale} className="mx-auto w-full max-w-lg px-5 py-10">
+        {syncWarning}
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
           {fill(copy.orderTotalLine, { reference: order.reference, total: formatPrice(order.total) })}
         </p>
@@ -130,7 +155,7 @@ export default function OrderTracker({
           {expired ? copy.paymentNotSent : returningFromPayment ? copy.paymentSendingSoon : copy.paymentWillSend}
         </p>
 
-        {!expired && (
+        {!expired && !error && (
           <BillPay
             restaurantSlug={restaurantSlug}
             scope={{ orderId }}
@@ -157,6 +182,7 @@ export default function OrderTracker({
 
   return (
     <main className="mx-auto w-full max-w-lg px-5 py-10">
+      {syncWarning}
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
         Commande n° {order.reference} · {formatTime(order.createdAt)}
       </p>
