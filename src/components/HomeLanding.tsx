@@ -2,6 +2,7 @@ import Link from "next/link";
 import FeatureIcon, { type FeatureIconName } from "@/components/FeatureIcon";
 import { KitchenMockup, ProductOverviewMockup } from "@/components/HomeMockups";
 import JsonLd from "@/components/JsonLd";
+import PremiumShowcase from "@/components/PremiumShowcase";
 import {
   CITY_PAGES,
   GUIDE_PAGES,
@@ -165,6 +166,8 @@ export default function HomeLanding() {
               ))}
             </ul>
 
+            <p className="mt-3 text-sm text-muted">Nouveau : <Link href="#analyses-premium" className="font-semibold text-brand hover:underline">découvrez les analyses Premium</Link>, incluses pendant l’essai.</p>
+
             <div className="mt-10 grid items-stretch gap-6 rounded-[2rem] border border-line bg-brand-soft/60 p-5 text-left sm:p-7 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.65fr)]">
               <div className="flex min-w-0 flex-col justify-center">
                 <p className="text-2xl font-semibold tracking-tight sm:text-3xl">Un seul outil.</p>
@@ -290,6 +293,8 @@ export default function HomeLanding() {
             </ul>
           </div>
         </section>
+
+        <PremiumShowcase />
 
         <section id="tarif" aria-labelledby="tarif-titre" className="scroll-mt-28">
           <div className="mx-auto w-full max-w-6xl px-5 py-16">
