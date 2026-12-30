@@ -44,6 +44,13 @@ const jsonLd = {
       "@type": "SoftwareApplication",
       "@id": `${origin}/#software`,
       name: BRAND_NAME,
+      alternateName: "WeGoodKim",
+      featureList: [
+        "Commande à table par QR code sans application",
+        "Réception des commandes en cuisine avec le nom de la table",
+        "Suivi de la préparation sur le téléphone du client",
+        "Paiement en ligne facultatif sur le compte Stripe du restaurant",
+      ],
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       inLanguage: "fr-FR",
