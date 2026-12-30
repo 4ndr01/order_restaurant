@@ -17,8 +17,8 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const title = "Paiement à table restaurant, sans commission | We Good Kim";
-const description = `Encaissez à table sans commission : vos clients paient par QR code, carte, Apple Pay ou Google Pay. Essai ${TRIAL_DAYS} jours.`;
+const title = `Paiement à table par QR code pour restaurant | ${BRAND_NAME}`;
+const description = `Encaissez les commandes sur votre compte Stripe par carte, Apple Pay ou Google Pay. Aucune commission de plateforme. Frais Stripe en sus. Essai de ${TRIAL_DAYS} jours.`;
 
 export const metadata: Metadata = publicPageMetadata({
   title,
@@ -142,7 +142,7 @@ export default function TablePaymentPage() {
               Paiement à table au restaurant
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              {`Le paiement à table par QR code est l'un des modes de paiement du restaurant : le client règle sa commande sur son téléphone avant que la cuisine ne la voie. L'argent est encaissé sur le compte Stripe du restaurant. ${BRAND_NAME} ne prend pas de commission sur ce paiement et ne conserve pas les fonds. L'abonnement du logiciel reste à part : ${PRICE} après ${TRIAL_DAYS} jours d'essai. Le paiement en ligne est facultatif : sans lui, la même carte sert à commander, et le règlement se fait en salle.`}
+              {`Avec ${BRAND_NAME}, vos clients scannent le QR code de leur table et paient sur leur téléphone avant l’envoi en cuisine. Vous encaissez directement sur votre compte Stripe. Stripe facture ses frais de traitement. ${BRAND_NAME} ne prélève aucune commission. Si vous préférez encaisser en salle, les mêmes QR codes fonctionnent sans paiement en ligne. L’abonnement coûte ${PRICE} après ${TRIAL_DAYS} jours d’essai.`}
             </p>
             <div className="mt-8">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
