@@ -15,8 +15,8 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/seo";
 
-const title = "Commande à table par QR : commandez sans application";
-const description = `Commande à table par QR code : commander à table sans application. Le client suit la préparation et la cuisine est prévenue. Essayez ${TRIAL_DAYS} jours, sans carte.`;
+const title = `Logiciel de commande à table par QR code | ${BRAND_NAME}`;
+const description = `Vos clients commandent sans application. La cuisine reçoit chaque commande avec le nom de la table. Paiement en ligne ou en salle. Essai de ${TRIAL_DAYS} jours sans carte.`;
 
 export const metadata: Metadata = publicPageMetadata({
   title,
@@ -78,7 +78,7 @@ export default function TableOrderPage() {
               La commande à table par QR code
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              {`La commande à table par QR code sert à commander à table sans application : le client scanne le code de sa table, compose sa commande sur son téléphone et suit la préparation. La cuisine voit arriver chaque envoi. ${BRAND_NAME} sert les restaurants en France, à ${PRICE} après ${TRIAL_DAYS} jours d'essai.`}
+              {`Avec ${BRAND_NAME}, vos clients scannent le QR code de leur table, commandent sans application et suivent la préparation sur leur téléphone. En cuisine, votre équipe reçoit chaque commande avec le nom de la table. L’abonnement coûte ${PRICE} après ${TRIAL_DAYS} jours d’essai.`}
             </p>
             <div className="mt-8">
               <Link href="/signup" className={`${primaryCta} inline-flex w-full sm:w-auto`}>
