@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>We Good Kim · Caisse de test</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 18px 50px;max-width:530px;background:#f6f5ee;color:#153832;font:16px/1.5 system-ui,sans-serif}
+header,section,.row,li{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-weight:850;font-size:19px;letter-spacing:-.7px}small{font-size:11px;letter-spacing:1.6px;font-weight:800}
+header small{background:#ffdf94;padding:6px 11px;border-radius:20px}
+h1{font-size:34px;letter-spacing:-1.6px;line-height:1.1;margin:32px 0 8px}p{margin:6px 0 16px;color:#526960;font-size:14px}
+article{background:white;border-radius:22px;padding:22px;box-shadow:0 6px 24px #15383209;margin:18px 0}
+h2{font-size:19px;margin:0;letter-spacing:-.5px}input,button{width:100%;padding:14px;border:1px solid #cad6d0;border-radius:13px;font:inherit;min-width:0}
+button{border:none;background:#154f43;color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+#check{width:auto;background:#dbf3de;color:#154f43}label{font-weight:650;font-size:14px}
+.row{margin-top:8px}#state{margin:12px 0 0;overflow-wrap:anywhere}#state[data-ok=yes]{color:#00734e}
+section{padding:16px 0;border-bottom:1px dashed #cbd6cf}section:last-of-type{border:0;font-size:22px;letter-spacing:-.7px}
+ul{list-style:none;padding:0;margin:6px 0}li{padding:12px 0;border-bottom:1px solid #dde5df;font-size:13px;overflow-wrap:anywhere}
+code{font-size:11px;color:#516960}.hint{text-align:center;font-size:13px;margin:12px 0 0}
+</style>
+<header>We Good Kim <small>SANDBOX</small></header>
+<main><h1>Test de caisse</h1><p>Une commande fictive, sans encaissement.</p>
+<article><label for="key">Code d’accès au test</label>
+<div class="row"><input id="key" type="password" placeholder="Code privé" autocomplete="off"><button id="check">Connecter</button></div>
+<p role="status" id="state">Square · Connexion à vérifier</p></article>
+<article><small>BISTROT KIM · TERRASSE 4</small>
+<section><b>2 × Galette complète</b><span>25,00 €</span></section>
+<section><strong>Total</strong><strong>25,00 €</strong></section>
+<button id="send" disabled>Envoyer à Square</button>
+<p class="hint">Création et relecture dans Square Sandbox</p></article>
+<h2>Commandes vérifiées</h2><ul id="history"></ul>
+<p>Les 20 dernières confirmations sont conservées jusqu’au redémarrage du service.</p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const key = el("key"), check = el("check"), send = el("send"), state = el("state");
+let auth = "";
+function message(text, ok=false) {
+  state.textContent = text;
+  state.dataset.ok = ok ? "yes" : "no";
+}
+async function run(create) {
+  const credential = create ? auth : (key.value || auth);
+  if (!credential) return message("Saisissez le code privé du service.");
+  const headers = {Authorization:"Bearer " + credential};
+  if (create) {
+    const id = sessionStorage.getItem("pending") || crypto.randomUUID();
+    sessionStorage.setItem("pending", id);
+    headers["X-Test-Id"] = id;
+  }
+  key.disabled = check.disabled = send.disabled = true;
+  message(create ? "Vérification de la commande…" : "Connexion à Square…");
+  try {
+    const response = await fetch(create ? "/send" : "/check", {method:"POST",headers});
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) auth = "";
+      message(data.error || "Connexion impossible.");
+      return;
+    }
+    auth = credential;
+    key.value = "";
+    key.placeholder = "Connecté";
+    if (create) sessionStorage.removeItem("pending");
+    message((create ? "Commande vérifiée · " : "Square connecté · ") + data.name,true);
+    el("history").replaceChildren(...data.history.map(item => {
+      const row = document.createElement("li"), label = document.createElement("div");
+      const ref = document.createElement("code"), amount = document.createElement("b");
+      ref.textContent = item.id;
+      label.append(new Date(item.time).toLocaleString("fr-FR") + " · " + item.name,document.createElement("br"),ref);
+      amount.textContent = "25,00 €";
+      row.append(label,amount);
+      return row;
+    }));
+  } catch { message("Connexion interrompue. Réessayez."); }
+  finally {
+    key.disabled = check.disabled = false;
+    send.disabled = !auth;
+    send.textContent = sessionStorage.getItem("pending") ? "Réessayer la même commande" : "Envoyer à Square";
+    check.textContent = auth ? "Actualiser" : "Connecter";
+  }
+}
+check.onclick = () => run(false);
+key.onkeydown = e => { if (e.key === "Enter") check.click(); };
+send.onclick = () => run(true);
+</script></html>
