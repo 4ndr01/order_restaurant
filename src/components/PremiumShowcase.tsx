@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PreviewMotion from "@/components/PreviewMotion";
 import { TRIAL_DAYS, primaryCta } from "@/components/MarketingChrome";
 
 const METRICS = [
@@ -7,10 +8,11 @@ const METRICS = [
   { title: "Panier moyen", value: "28,50 €", trend: "+4 %" },
 ] as const;
 
-/** Illustration statique du vrai écran Analyses. Valeurs entièrement fictives,
- * pas de JavaScript ni de données clients chargées sur la vitrine. */
+/** Illustration du vrai écran Analyses. Valeurs entièrement fictives,
+ * aucune donnée client chargée sur la vitrine. */
 function AnalyticsPreview() {
   return (
+    <PreviewMotion className="min-w-0" replay>
     <figure className="min-w-0 rounded-[2rem] border border-line bg-background p-3 sm:p-5">
       <div aria-hidden="true" className="motion-reveal rounded-[1.4rem] border border-line bg-surface p-3 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -24,7 +26,7 @@ function AnalyticsPreview() {
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {METRICS.map((metric, index) => (
-            <div key={metric.title} className={`motion-reveal min-w-0 rounded-2xl border border-line bg-background p-2.5 sm:p-3 ${index === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
+            <div key={metric.title} className={`preview-metric motion-reveal min-w-0 rounded-2xl border border-line bg-background p-2.5 sm:p-3 ${index === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
               <p className="text-[10px] leading-tight text-muted sm:text-xs">{metric.title}</p>
               <p className="mt-1 text-lg font-extrabold tracking-tight tabular-nums sm:text-xl">{metric.value}</p>
               <p className="mt-1 text-[10px] font-bold text-brand">{metric.trend} <span className="font-normal text-muted">vs avant</span></p>
@@ -41,7 +43,7 @@ function AnalyticsPreview() {
             {[16, 48, 80, 112].map(y => <path key={y} d={`M0 ${y}H360`} stroke="currentColor" opacity=".1" />)}
             <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16 L360 112 L0 112Z" fill="url(#premium-preview-fill)" />
             <path d="M0 102 L60 87 L120 96 L180 77 L240 78 L300 57 L360 38" fill="none" stroke="#85978a" strokeDasharray="4 5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-            <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="premium-chart-line text-brand" />
+            <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="premium-chart-line preview-chart-line text-brand" />
           </svg>
           <div className="mt-1 grid grid-cols-7 text-center text-[10px] text-muted">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(day => <span key={day}>{day}</span>)}</div>
         </div>
@@ -60,6 +62,7 @@ function AnalyticsPreview() {
       </div>
       <figcaption className="mt-3 text-center text-xs text-muted">Aperçu de l’espace Analyses · données fictives</figcaption>
     </figure>
+    </PreviewMotion>
   );
 }
 
