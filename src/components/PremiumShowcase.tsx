@@ -43,7 +43,7 @@ function AnalyticsPreview() {
             {[16, 48, 80, 112].map(y => <path key={y} d={`M0 ${y}H360`} stroke="currentColor" opacity=".1" />)}
             <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16 L360 112 L0 112Z" fill="url(#premium-preview-fill)" />
             <path d="M0 102 L60 87 L120 96 L180 77 L240 78 L300 57 L360 38" fill="none" stroke="#85978a" strokeDasharray="4 5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-            <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="preview-chart-line text-brand" />
+            <path d="M0 92 L60 72 L120 86 L180 58 L240 66 L300 28 L360 16" pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="premium-chart-line preview-chart-line text-brand" />
           </svg>
           <div className="mt-1 grid grid-cols-7 text-center text-[10px] text-muted">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(day => <span key={day}>{day}</span>)}</div>
         </div>
