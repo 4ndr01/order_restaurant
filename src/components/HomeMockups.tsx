@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/format";
+import PreviewMotion from "@/components/PreviewMotion";
 
 /**
  * Illustrations de la page d'accueil, dessinées en HTML plutôt qu'en images :
@@ -175,11 +176,12 @@ export function PhoneMockup() {
 /** Écran cuisine et ticket imprimé, côte à côte. */
 export function KitchenMockup() {
   return (
+    <PreviewMotion className="min-w-0">
     <div
       aria-hidden="true"
       className="motion-reveal mx-auto flex w-full max-w-xl select-none flex-col items-center gap-6 sm:flex-row sm:items-end sm:gap-0"
     >
-      <div className="card-float w-full max-w-sm rounded-3xl bg-surface p-5">
+      <div className="preview-kitchen-card card-float w-full max-w-sm rounded-3xl bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-lg font-extrabold tracking-tight">Table 4 · n° 012</p>
@@ -215,7 +217,7 @@ export function KitchenMockup() {
       </div>
 
       {/* Ticket 80 mm, tel qu'il sort de l'imprimante. */}
-      <div className="ticket-print relative z-10 w-40 shrink-0 rotate-[5deg] bg-white px-3 pb-4 pt-3 font-sans text-black shadow-xl sm:-mb-8 sm:ml-3">
+      <div className="preview-kitchen-ticket relative z-10 w-40 shrink-0 rotate-[5deg] bg-white px-3 pb-4 pt-3 font-sans text-black shadow-xl sm:-mb-8 sm:ml-3">
         <p className="text-base font-extrabold leading-none">Table 4</p>
         <p className="text-[10px]">N° 012 · 20:14</p>
         <div className="my-1.5 border-t border-dashed border-black" />
@@ -227,10 +229,11 @@ export function KitchenMockup() {
         <p className="text-[10px] font-extrabold">PAYÉ EN LIGNE · {formatPrice(57.5)}</p>
       </div>
     </div>
+    </PreviewMotion>
   );
 }
 
-/** Aperçu décoratif, animé en CSS uniquement, sans image, script ni données réelles. */
+/** Démonstration décorative sur données fictives, sans aucun envoi réel. */
 export function ProductOverviewMockup() {
   const stats = [
     { label: "Commandes", value: "8" },
@@ -238,6 +241,7 @@ export function ProductOverviewMockup() {
     { label: "Encaissé", value: "184,50 €" },
   ];
   return (
+    <PreviewMotion className="min-w-0" replay>
     <div aria-hidden="true" className="grid min-w-0 items-center gap-3 select-none sm:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)]">
       <div className="motion-enter min-w-0 overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="flex items-center gap-2 border-b border-line px-3 py-3 text-xs text-muted">
@@ -256,15 +260,15 @@ export function ProductOverviewMockup() {
             ))}
           </div>
           <p className="mt-5 text-xs font-semibold">Commandes en cours</p>
-          {[["#012", "Table 4", "En préparation"], ["#013", "Table 2", "Reçue"]].map(([number, table, status]) => (
-            <div key={number} className="mt-2 flex min-w-0 items-center justify-between gap-1.5 border-t border-line pt-2 text-[10px] sm:text-xs">
+          {[["#012", "Table 2", "En préparation"], ["#013", "Table 4", "Reçue"]].map(([number, table, status], index) => (
+            <div key={number} className={`mt-2 flex min-w-0 items-center justify-between gap-1.5 rounded-lg border-t border-line px-1 py-2 text-[10px] sm:text-xs ${index === 1 ? "preview-new-order bg-brand-soft" : ""}`}>
               <span className="font-semibold">{number}</span><span className="whitespace-nowrap text-muted">{table}</span><span className="text-right font-medium text-brand">{status}</span>
             </div>
           ))}
           <p className="mt-4 text-[10px] text-muted">Exemple d’interface · données fictives</p>
         </div>
       </div>
-      <div className="motion-enter mx-auto w-full max-w-[14rem] rounded-[1.9rem] bg-foreground p-1.5">
+      <div className="motion-enter -order-1 mx-auto w-full max-w-[14rem] rounded-[1.9rem] bg-foreground p-1.5 sm:order-none">
         <div className="min-h-[15.5rem] rounded-[1.55rem] bg-surface px-3 pb-4 pt-3">
           <div className="relative flex items-center justify-between">
             <span className="text-[9px] font-semibold">12:45</span>
@@ -275,15 +279,19 @@ export function ProductOverviewMockup() {
             <p className="text-[10px] text-muted">Table 4</p>
             <p className="mt-3 w-fit rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand">Plats</p>
             {[{ name: "Burrata", price: 10.9, emoji: "🥗" }, { name: "Saumon", price: 21.5, emoji: "🐟" }].map((dish) => (
-              <div key={dish.name} className="mt-3 flex items-center gap-2">
+              <div key={dish.name} className={`mt-3 flex items-center gap-2 ${dish.name === "Saumon" ? "preview-selected-dish" : ""}`}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-lg">{dish.emoji}</span>
                 <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold">{dish.name}</p><p className="text-[10px] text-brand">{formatPrice(dish.price)}</p></div>
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-white">+</span>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-xs text-white ${dish.name === "Saumon" ? "preview-add" : ""}`}>+</span>
               </div>
             ))}
+            <div className="preview-order-sent mt-4 flex min-h-8 items-center justify-center gap-1 rounded-full bg-brand px-2 py-2 text-center text-[10px] font-semibold text-white">
+              <span>✓</span> Commande envoyée
+            </div>
           </div>
         </div>
       </div>
     </div>
+    </PreviewMotion>
   );
 }
